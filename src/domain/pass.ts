@@ -49,10 +49,29 @@ export function shouldAutoOffer(input: {
   return input.milestones.includes(input.stars);
 }
 
-/** True when any store purchase is a completed Pass purchase. */
+/**
+ * Whether Today's Pass card is on screen. It stays for the rest of the day it was offered,
+ * unless the user dismissed it that day: a dismissal sticks across app restarts.
+ */
+export function shouldShowOfferCard(input: {
+  passOwned: boolean;
+  stars: number;
+  eligible: boolean;
+  lastOfferDay: DayKey | null;
+  dismissedDay: DayKey | null;
+  today: DayKey;
+}): boolean {
+  if (input.passOwned || input.stars < 1) return false;
+  if (input.dismissedDay === input.today) return false;
+  return input.eligible || input.lastOfferDay === input.today;
+}
+
+/** True when any store purchase is a completed (or, on iOS, restored) Pass purchase. */
 export function ownsPass(
   purchases: readonly { productId: string; purchaseState?: string }[],
   productId: string,
 ): boolean {
-  return purchases.some((p) => p.productId === productId && (p.purchaseState ?? 'purchased') === 'purchased');
+  return purchases.some(
+    (p) => p.productId === productId && ['purchased', 'restored'].includes(p.purchaseState ?? 'purchased'),
+  );
 }

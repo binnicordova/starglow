@@ -1,11 +1,11 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PASS_OFFER_MILESTONES } from '../config/monetization';
 import { DayKey } from '../domain/dates';
-import { shouldAutoOffer } from '../domain/pass';
+import { shouldAutoOffer, shouldShowOfferCard } from '../domain/pass';
 import { useStarglow } from '../store/useStarglow';
 import { Chip } from './controls';
 import { colors, radius, space, TOUCH, type } from './theme';
@@ -26,7 +26,8 @@ export function PassOfferCard({
   const passOwned = useStarglow((s) => s.passOwned);
   const lastOfferDay = useStarglow((s) => s.lastPassOfferDay);
   const markPassOffered = useStarglow((s) => s.markPassOffered);
-  const [dismissed, setDismissed] = useState(false);
+  const dismissedDay = useStarglow((s) => s.passOfferDismissedDay);
+  const dismissPassOffer = useStarglow((s) => s.dismissPassOffer);
 
   const eligible = shouldAutoOffer({
     passOwned,
@@ -38,13 +39,12 @@ export function PassOfferCard({
   });
 
   // Recording the day is what keeps it to one automatic prompt a day; the card then stays
-  // for the rest of that day (until dismissed) rather than flickering away.
+  // for the rest of that day rather than flickering away, unless dismissed (persisted).
   useEffect(() => {
     if (eligible) markPassOffered(today);
   }, [eligible, markPassOffered, today]);
 
-  const visible = eligible || lastOfferDay === today;
-  if (!visible || dismissed || passOwned || stars < 1) return null;
+  if (!shouldShowOfferCard({ passOwned, stars, eligible, lastOfferDay, dismissedDay, today })) return null;
 
   return (
     <View style={styles.card} accessibilityLiveRegion="polite">
@@ -53,7 +53,7 @@ export function PassOfferCard({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Dismiss"
-          onPress={() => setDismissed(true)}
+          onPress={() => dismissPassOffer(today)}
           style={styles.dismiss}
           hitSlop={8}
         >

@@ -6,7 +6,7 @@ A zero-friction 75-day self-care challenge. Each finished day lights a star; at 
 
 ```sh
 npm ci
-npx expo start          # scan the QR code with Expo Go
+npx expo start --go     # scan the QR code with Expo Go (--go: expo-dev-client is installed, so plain start opens the dev client)
 ```
 
 Daily reminders are local notifications (`expo-notifications`, no push, no server), so they work in Expo Go.
