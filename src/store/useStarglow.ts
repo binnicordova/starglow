@@ -1,0 +1,100 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import { Challenge, DayEntry, DayMark, Days, emptyDay } from '../domain/challenge';
+import { DayKey } from '../domain/dates';
+import { MAX_COUNTER_TARGET, PresetId, Rule } from '../domain/rules';
+
+export interface Reminder {
+  hour: number;
+  minute: number;
+}
+
+export interface StarglowState {
+  challenge: Challenge | null;
+  days: Days;
+  reminder: Reminder | null;
+  /** Cached Starglow Pass ownership; the store's purchase history is the source of truth. */
+  passOwned: boolean;
+  /** Set once the persisted state has loaded, so screens don't flash onboarding. */
+  hydrated: boolean;
+
+  startChallenge: (input: { presetId: PresetId; rules: Rule[]; startDate: DayKey }) => void;
+  toggleRule: (day: DayKey, ruleId: string) => void;
+  setCounter: (day: DayKey, counter: 'water' | 'reading', value: number) => void;
+  setNote: (day: DayKey, note: string) => void;
+  setMark: (day: DayKey, mark: DayMark | undefined) => void;
+  nameConstellation: (name: string, finishedOn: DayKey) => void;
+  setReminder: (reminder: Reminder | null) => void;
+  setPassOwned: (owned: boolean) => void;
+  replaceAll: (data: { challenge: Challenge | null; days: Days }) => void;
+  resetChallenge: () => void;
+}
+
+export const MAX_NOTE = 500;
+
+const updateDay = (days: Days, day: DayKey, fn: (entry: DayEntry) => DayEntry): Days => ({
+  ...days,
+  [day]: fn(days[day] ?? emptyDay()),
+});
+
+export const useStarglow = create<StarglowState>()(
+  persist(
+    (set) => ({
+      challenge: null,
+      days: {},
+      reminder: null,
+      passOwned: false,
+      hydrated: false,
+
+      startChallenge: ({ presetId, rules, startDate }) => set({ challenge: { presetId, rules, startDate }, days: {} }),
+
+      toggleRule: (day, ruleId) =>
+        set((s) => ({
+          days: updateDay(s.days, day, (e) => ({
+            ...e,
+            checked: e.checked.includes(ruleId) ? e.checked.filter((id) => id !== ruleId) : [...e.checked, ruleId],
+          })),
+        })),
+
+      setCounter: (day, counter, value) =>
+        set((s) => ({
+          days: updateDay(s.days, day, (e) => ({
+            ...e,
+            [counter]: Math.max(0, Math.min(MAX_COUNTER_TARGET * 2, Math.round(value))),
+          })),
+        })),
+
+      setNote: (day, note) =>
+        set((s) => ({ days: updateDay(s.days, day, (e) => ({ ...e, note: note.slice(0, MAX_NOTE) })) })),
+
+      setMark: (day, mark) =>
+        set((s) => ({
+          days: updateDay(s.days, day, (e) => {
+            const next = { ...e };
+            if (mark) next.mark = mark;
+            else delete next.mark;
+            return next;
+          }),
+        })),
+
+      nameConstellation: (name, finishedOn) =>
+        set((s) =>
+          s.challenge ? { challenge: { ...s.challenge, constellationName: name.trim().slice(0, 40), finishedOn } } : {},
+        ),
+
+      setReminder: (reminder) => set({ reminder }),
+      setPassOwned: (passOwned) => set({ passOwned }),
+      replaceAll: ({ challenge, days }) => set({ challenge, days }),
+      resetChallenge: () => set({ challenge: null, days: {} }),
+    }),
+    {
+      name: 'starglow-state',
+      version: 1,
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: ({ challenge, days, reminder, passOwned }) => ({ challenge, days, reminder, passOwned }),
+      onRehydrateStorage: () => () => useStarglow.setState({ hydrated: true }),
+    },
+  ),
+);
