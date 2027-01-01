@@ -83,7 +83,14 @@ export default function SkyScreen() {
               <PrimaryButton label="Name it" disabled={!clean} onPress={save} />
             </View>
           ) : (
-            <Stats flex={progress.flexDays} rest={progress.restDays} missed={progress.missedDays} />
+            <>
+              {progress.stars > 0 ? (
+                <View style={styles.share}>
+                  <PrimaryButton label="Share your sky" onPress={() => router.push('/share')} />
+                </View>
+              ) : null}
+              <Stats flex={progress.flexDays} rest={progress.restDays} missed={progress.missedDays} />
+            </>
           )}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -116,6 +123,7 @@ const styles = StyleSheet.create({
   back: { width: TOUCH, height: TOUCH, justifyContent: 'center', marginLeft: -space.sm, marginBottom: space.sm },
   muted: { color: colors.mist, marginTop: space.sm },
   skyBox: { width: '100%', aspectRatio: 1, marginTop: space.xl },
+  share: { marginTop: space.xl },
   nameBox: { gap: space.md, marginTop: space.xl },
   input: {
     minHeight: TOUCH,
