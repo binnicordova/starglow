@@ -3,12 +3,13 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { PASS_OFFER_MILESTONES } from '../config/monetization';
 import { DayKey } from '../domain/dates';
+import { offerMilestones } from '../domain/analytics';
 import { shouldAutoOffer, shouldShowOfferCard } from '../domain/pass';
 import { useStarglow } from '../store/useStarglow';
 import { Chip } from './controls';
 import { colors, radius, space, TOUCH, type } from './theme';
+import { track, useRemoteConfig } from '../services/analytics';
 
 /**
  * The only automatic Pass prompt: a dismissible card on Today, shown after a milestone star
@@ -26,6 +27,7 @@ export function PassOfferCard({
   const passOwned = useStarglow((s) => s.passOwned);
   const lastOfferDay = useStarglow((s) => s.lastPassOfferDay);
   const markPassOffered = useStarglow((s) => s.markPassOffered);
+  const milestones = offerMilestones(useRemoteConfig());
   const dismissedDay = useStarglow((s) => s.passOfferDismissedDay);
   const dismissPassOffer = useStarglow((s) => s.dismissPassOffer);
 
@@ -35,14 +37,16 @@ export function PassOfferCard({
     todayComplete,
     lastOfferDay,
     today,
-    milestones: PASS_OFFER_MILESTONES,
+    milestones,
   });
 
   // Recording the day is what keeps it to one automatic prompt a day; the card then stays
   // for the rest of that day rather than flickering away, unless dismissed (persisted).
   useEffect(() => {
-    if (eligible) markPassOffered(today);
-  }, [eligible, markPassOffered, today]);
+    if (!eligible) return;
+    markPassOffered(today);
+    track('pass_offer_shown', { star: stars });
+  }, [eligible, markPassOffered, today, stars]);
 
   if (!shouldShowOfferCard({ passOwned, stars, eligible, lastOfferDay, dismissedDay, today })) return null;
 
@@ -62,7 +66,13 @@ export function PassOfferCard({
       </View>
       <Text style={type.small}>The Starglow Pass adds sky themes and more of your own habits. One purchase.</Text>
       <View style={styles.row}>
-        <Chip label="See the Pass" icon="star" role="button" selected={false} onPress={() => router.push('/pass')} />
+        <Chip
+          label="See the Pass"
+          icon="star"
+          role="button"
+          selected={false}
+          onPress={() => router.push({ pathname: '/pass', params: { source: 'offer_card' } })}
+        />
       </View>
     </View>
   );

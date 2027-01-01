@@ -9,6 +9,7 @@ import { useStarglow } from '../store/useStarglow';
 import { PrimaryButton } from '../ui/controls';
 import { colors, space, type } from '../ui/theme';
 import { useToday } from '../ui/useToday';
+import { track } from '../services/analytics';
 
 /** Opened by a "challenge a friend" link: starglow://join?p=medium or ?r=<custom rules>. */
 export default function Join() {
@@ -21,6 +22,7 @@ export default function Join() {
   const start = () => {
     if (!invite) return;
     startChallenge({ presetId: invite.presetId, rules: invite.rules, startDate: today });
+    track('invite_joined', { preset: invite.presetId, rule_count: invite.rules.length });
     router.replace('/today');
   };
 

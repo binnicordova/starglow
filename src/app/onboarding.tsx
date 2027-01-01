@@ -11,6 +11,7 @@ import { ReminderPicker } from '../ui/ReminderPicker';
 import { CheckRow, Chip, PrimaryButton, Section, TextLink } from '../ui/controls';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
 import { useToday } from '../ui/useToday';
+import { track } from '../services/analytics';
 
 /** One scrolling screen, every choice pre-filled, so a new user can start in a few seconds. */
 export default function Onboarding() {
@@ -49,6 +50,12 @@ export default function Onboarding() {
   const begin = () => {
     startChallenge({ presetId, rules, startDate });
     saveReminder(reminder);
+    track('onboarding_complete', {
+      preset: presetId,
+      rule_count: rules.length,
+      start: startLabel,
+      reminder: reminder !== null,
+    });
     router.replace('/today');
   };
 

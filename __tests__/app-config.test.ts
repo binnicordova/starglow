@@ -8,3 +8,16 @@ describe('app config', () => {
     expect(app.expo.scheme).toBe('starglow');
   });
 });
+
+describe('OTA updates and privacy', () => {
+  it('uses EAS Update with an app-version runtime and blocks the ad ID', () => {
+    expect(app.expo.runtimeVersion).toEqual({ policy: 'appVersion' });
+    expect(app.expo.updates.url).toMatch(/^https:\/\/u\.expo\.dev\//);
+    expect(app.expo.android.blockedPermissions).toContain('com.google.android.gms.permission.AD_ID');
+  });
+
+  it('ships production builds on the production update channel', () => {
+    const eas = require('../eas.json');
+    expect(eas.build.production.channel).toBe('production');
+  });
+});

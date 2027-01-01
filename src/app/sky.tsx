@@ -15,6 +15,7 @@ import { colors, radius, space, TOUCH, type } from '../ui/theme';
 import { useToday } from '../ui/useToday';
 import { ThemePicker } from '../ui/ThemePicker';
 import { useSkyTheme } from '../ui/useSkyTheme';
+import { track } from '../services/analytics';
 
 export default function SkyScreen() {
   const today = useToday();
@@ -37,6 +38,7 @@ export default function SkyScreen() {
   const save = () => {
     if (!clean) return;
     nameConstellation(clean, progress.litDays[CHALLENGE_LENGTH - 1] ?? today);
+    track('constellation_named');
     setDraft('');
   };
 

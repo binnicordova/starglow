@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { useStarglow } from '../store/useStarglow';
 import { PrimaryButton } from '../ui/controls';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
 import { usePurchaseEvents } from '../ui/usePassSync';
+import { track } from '../services/analytics';
 
 type Notice = { tone: 'info' | 'error'; text: string } | null;
 
@@ -21,6 +22,11 @@ export default function PassScreen() {
   const [notice, setNotice] = useState<Notice>(
     purchasesAvailable ? null : { tone: 'info', text: 'Purchases work in the Play Store version of Starglow.' },
   );
+
+  const { source } = useLocalSearchParams<{ source?: string }>();
+  useEffect(() => {
+    track('pass_viewed', { source: source ?? 'direct' });
+  }, [source]);
 
   useEffect(() => {
     if (!purchasesAvailable || passOwned) return;
@@ -47,6 +53,7 @@ export default function PassScreen() {
     setNotice(null);
     setBusy(true);
     try {
+      track('pass_purchase_started');
       await buyPass();
     } catch {
       setBusy(false);
@@ -60,6 +67,7 @@ export default function PassScreen() {
     try {
       const owned = await restorePass();
       if (owned === null) throw new Error('unavailable');
+      track('pass_restored', { owned });
       if (owned) setPassOwned(true);
       else setNotice({ tone: 'info', text: 'No Starglow Pass found for this store account.' });
     } catch {

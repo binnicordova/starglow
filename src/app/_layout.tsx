@@ -8,6 +8,7 @@ import { useStarglow } from '../store/useStarglow';
 import { colors } from '../ui/theme';
 import { useReminderSync } from '../ui/useReminderSync';
 import { usePassSync } from '../ui/usePassSync';
+import { useAnalyticsSync } from '../ui/useAnalyticsSync';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -16,6 +17,7 @@ export default function RootLayout() {
   const hydrated = useStarglow((s) => s.hydrated);
   useReminderSync();
   usePassSync();
+  useAnalyticsSync();
   // A missing font never blocks startup: fall back to the system face.
   const ready = hydrated && (fontsLoaded || Boolean(fontError));
 
