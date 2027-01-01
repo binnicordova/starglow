@@ -46,7 +46,7 @@ export function PassOfferCard({
   useEffect(() => {
     if (!eligible) return;
     markPassOffered(today);
-    track('pass_offer_shown', { star: stars });
+    track('offer_view', { placement: 'today_card', star: stars });
   }, [eligible, markPassOffered, today, stars]);
 
   if (
@@ -83,7 +83,7 @@ export function PassOfferCard({
           role="button"
           selected={false}
           onPress={() => {
-            track('pass_offer_tapped', { star: stars });
+            track('offer_tap', { placement: 'today_card', star: stars });
             router.push({ pathname: '/pass', params: { source: 'offer_card' } });
           }}
         />

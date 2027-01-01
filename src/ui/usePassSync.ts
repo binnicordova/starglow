@@ -23,9 +23,10 @@ export function usePassSync() {
     if (!hydrated || !storeOn) return;
     const unsubscribe = watchPassPurchases((event) => {
       if (event.kind === 'owned') {
-        if (!useStarglow.getState().passOwned) track('pass_purchased');
+        if (!useStarglow.getState().passOwned) track('purchase_success');
         useStarglow.getState().setPassOwned(true);
       }
+      if (event.kind === 'cancelled' || event.kind === 'error') track('purchase_fail', { reason: event.kind });
       usePurchaseEvents.setState({ last: event });
     });
     restorePass()
