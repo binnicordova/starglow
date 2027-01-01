@@ -7,7 +7,7 @@ import { makeOwnRule, ruleCatalog, startDateOptions } from '../domain/onboarding
 import { FREE_CUSTOM_RULE_LIMIT, MAX_RULE_LABEL, PRESETS, PresetId, presetRules, Rule } from '../domain/rules';
 import { Reminder, useStarglow } from '../store/useStarglow';
 import { ReminderPicker } from '../ui/ReminderPicker';
-import { CheckRow, Chip, PrimaryButton, Section } from '../ui/controls';
+import { CheckRow, Chip, PrimaryButton, Section, TextLink } from '../ui/controls';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
 import { useToday } from '../ui/useToday';
 
@@ -132,6 +132,12 @@ export default function Onboarding() {
           <Section title="Daily reminder" hint="Optional. You can change it later.">
             <ReminderPicker value={reminder} onChange={setReminder} />
           </Section>
+
+          <TextLink
+            label="Moving from another phone? Restore a backup"
+            icon="upload"
+            onPress={() => router.push('/data')}
+          />
         </ScrollView>
 
         <View style={styles.footer}>

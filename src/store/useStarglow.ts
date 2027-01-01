@@ -28,7 +28,7 @@ export interface StarglowState {
   nameConstellation: (name: string, finishedOn: DayKey) => void;
   setReminder: (reminder: Reminder | null) => void;
   setPassOwned: (owned: boolean) => void;
-  replaceAll: (data: { challenge: Challenge | null; days: Days }) => void;
+  replaceAll: (data: { challenge: Challenge | null; days: Days; reminder: Reminder | null }) => void;
   resetChallenge: () => void;
 }
 
@@ -86,7 +86,7 @@ export const useStarglow = create<StarglowState>()(
 
       setReminder: (reminder) => set({ reminder }),
       setPassOwned: (passOwned) => set({ passOwned }),
-      replaceAll: ({ challenge, days }) => set({ challenge, days }),
+      replaceAll: ({ challenge, days, reminder }) => set({ challenge, days, reminder }),
       resetChallenge: () => set({ challenge: null, days: {} }),
     }),
     {

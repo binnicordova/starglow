@@ -8,7 +8,7 @@ import { CHALLENGE_LENGTH, computeProgress, DayMark, emptyDay, ruleProgress } fr
 import { daysBetween } from '../domain/dates';
 import { formatDay } from '../domain/onboarding';
 import { MAX_NOTE, useStarglow } from '../store/useStarglow';
-import { CheckRow, Chip, Counter, PrimaryButton, Section } from '../ui/controls';
+import { CheckRow, Chip, Counter, PrimaryButton, Section, TextLink } from '../ui/controls';
 import { ReminderPicker } from '../ui/ReminderPicker';
 import { Sky } from '../ui/Sky';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
@@ -175,6 +175,8 @@ export default function Today() {
               your constellation just finishes a little later.
             </Text>
           ) : null}
+
+          <TextLink label="Back up or restore your data" icon="hard-drive" onPress={() => router.push('/data')} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
