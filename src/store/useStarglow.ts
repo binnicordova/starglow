@@ -2,8 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { Challenge, DayEntry, DayMark, Days, emptyDay } from '../domain/challenge';
-import { DayKey } from '../domain/dates';
+import { Challenge, computeProgress, DayEntry, DayMark, Days, emptyDay } from '../domain/challenge';
+import { DayKey, toDayKey } from '../domain/dates';
 import { MAX_COUNTER_TARGET, PresetId, Rule } from '../domain/rules';
 
 export interface Reminder {
@@ -23,6 +23,8 @@ export interface StarglowState {
   lastPassOfferDay: DayKey | null;
   /** Day the user dismissed the Pass card, so it stays hidden for the rest of that day. */
   passOfferDismissedDay: DayKey | null;
+  /** Highest star count already sent to analytics for this challenge, so star events fire once. */
+  trackedStars: number;
   /** Set once the persisted state has loaded, so screens don't flash onboarding. */
   hydrated: boolean;
 
@@ -39,6 +41,7 @@ export interface StarglowState {
   dismissPassOffer: (day: DayKey) => void;
   replaceAll: (data: { challenge: Challenge | null; days: Days; reminder: Reminder | null }) => void;
   resetChallenge: () => void;
+  setTrackedStars: (n: number) => void;
 }
 
 export const MAX_NOTE = 500;
@@ -58,9 +61,11 @@ export const useStarglow = create<StarglowState>()(
       skyTheme: 'night',
       lastPassOfferDay: null,
       passOfferDismissedDay: null,
+      trackedStars: 0,
       hydrated: false,
 
-      startChallenge: ({ presetId, rules, startDate }) => set({ challenge: { presetId, rules, startDate }, days: {} }),
+      startChallenge: ({ presetId, rules, startDate }) =>
+        set({ challenge: { presetId, rules, startDate }, days: {}, trackedStars: 0 }),
 
       toggleRule: (day, ruleId) =>
         set((s) => ({
@@ -101,14 +106,22 @@ export const useStarglow = create<StarglowState>()(
       setSkyTheme: (skyTheme) => set({ skyTheme }),
       markPassOffered: (lastPassOfferDay) => set({ lastPassOfferDay }),
       dismissPassOffer: (passOfferDismissedDay) => set({ passOfferDismissedDay }),
-      replaceAll: ({ challenge, days, reminder }) => set({ challenge, days, reminder }),
-      resetChallenge: () => set({ challenge: null, days: {} }),
+      replaceAll: ({ challenge, days, reminder }) =>
+        // Restored stars were lit before; only stars lit after the restore are new for analytics.
+        set({
+          challenge,
+          days,
+          reminder,
+          trackedStars: challenge ? computeProgress(challenge, days, toDayKey(new Date())).stars : 0,
+        }),
+      resetChallenge: () => set({ challenge: null, days: {}, trackedStars: 0 }),
+      setTrackedStars: (trackedStars) => set({ trackedStars }),
     }),
     {
       name: 'starglow-state',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ challenge, days, reminder, passOwned, skyTheme, lastPassOfferDay, passOfferDismissedDay }) => ({
+      partialize: ({
         challenge,
         days,
         reminder,
@@ -116,6 +129,16 @@ export const useStarglow = create<StarglowState>()(
         skyTheme,
         lastPassOfferDay,
         passOfferDismissedDay,
+        trackedStars,
+      }) => ({
+        challenge,
+        days,
+        reminder,
+        passOwned,
+        skyTheme,
+        lastPassOfferDay,
+        passOfferDismissedDay,
+        trackedStars,
       }),
       onRehydrateStorage: () => () => useStarglow.setState({ hydrated: true }),
     },

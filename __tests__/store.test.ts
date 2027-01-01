@@ -2,7 +2,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-import { presetRules } from '../src/domain/rules';
+import { Rule, presetRules } from '../src/domain/rules';
 import { useStarglow } from '../src/store/useStarglow';
 
 describe('useStarglow', () => {
@@ -27,5 +27,34 @@ describe('useStarglow', () => {
   it('clamps counters', () => {
     useStarglow.getState().setCounter('2027-01-01', 'water', -4);
     expect(useStarglow.getState().days['2027-01-01']?.water).toBe(0);
+  });
+
+  it('keeps the analytics star mark across restore and resets it for a new challenge', () => {
+    const rules = presetRules('soft');
+    const lit = {
+      checked: rules.map((r: Rule) => r.id),
+      water: Math.max(0, ...rules.map((r) => (r.kind === 'water' ? (r.target ?? 1) : 0))),
+      reading: Math.max(0, ...rules.map((r) => (r.kind === 'reading' ? (r.target ?? 1) : 0))),
+      note: '',
+    };
+    const s = useStarglow.getState();
+    s.startChallenge({ presetId: 'soft', rules, startDate: '2027-01-01' });
+    s.setTrackedStars(5);
+    s.startChallenge({ presetId: 'soft', rules, startDate: '2027-01-02' });
+    expect(useStarglow.getState().trackedStars).toBe(0);
+    // A restored challenge with no lit days starts its mark at 0; with lit days it starts at their
+    // count, so restored stars are never sent again (computed the same way as Today).
+    s.setTrackedStars(9);
+    s.replaceAll({ challenge: { presetId: 'soft', rules, startDate: '2027-01-01' }, days: {}, reminder: null });
+    expect(useStarglow.getState().trackedStars).toBe(0);
+    s.replaceAll({
+      challenge: { presetId: 'soft', rules, startDate: '2026-12-01' },
+      days: { '2026-12-01': lit, '2026-12-02': lit },
+      reminder: null,
+    });
+    expect(useStarglow.getState().trackedStars).toBe(2);
+    s.setTrackedStars(9);
+    s.resetChallenge();
+    expect(useStarglow.getState().trackedStars).toBe(0);
   });
 });

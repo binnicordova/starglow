@@ -8,6 +8,8 @@ import { READY_UNLOCKS } from '../config/monetization';
 import { buyPass, loadPassProduct, purchasesAvailable, restorePass } from '../services/purchases';
 import { useStarglow } from '../store/useStarglow';
 import { PrimaryButton } from '../ui/controls';
+import { useStoreEnabled } from '../ui/useStoreEnabled';
+import { passSource } from '../domain/analytics';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
 import { usePurchaseEvents } from '../ui/usePassSync';
 import { track } from '../services/analytics';
@@ -19,21 +21,25 @@ export default function PassScreen() {
   const setPassOwned = useStarglow((s) => s.setPassOwned);
   const [price, setPrice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<Notice>(
-    purchasesAvailable ? null : { tone: 'info', text: 'Purchases work in the Play Store version of Starglow.' },
-  );
+  const storeOn = useStoreEnabled();
+  const [notice, setNotice] = useState<Notice>(null);
+  const unavailable: Notice = !purchasesAvailable
+    ? { tone: 'info', text: 'Purchases work in the Play Store version of Starglow.' }
+    : !storeOn
+      ? { tone: 'info', text: 'Purchases are paused for now. A Pass you own stays yours.' }
+      : null;
 
   const { source } = useLocalSearchParams<{ source?: string }>();
   useEffect(() => {
-    track('pass_viewed', { source: source ?? 'direct' });
+    track('pass_viewed', { source: passSource(source) });
   }, [source]);
 
   useEffect(() => {
-    if (!purchasesAvailable || passOwned) return;
+    if (!storeOn || passOwned) return;
     loadPassProduct()
       .then((product) => setPrice(product?.price ?? null))
       .catch(() => setPrice(null));
-  }, [passOwned]);
+  }, [passOwned, storeOn]);
 
   useEffect(
     () =>
@@ -118,13 +124,13 @@ export default function PassScreen() {
           <>
             <PrimaryButton
               label={busy ? 'Working…' : price ? `Get the Pass · ${price}` : 'Get the Pass'}
-              disabled={busy || !purchasesAvailable}
+              disabled={busy || !storeOn}
               onPress={onBuy}
             />
             <Pressable
               accessibilityRole="button"
               onPress={onRestore}
-              disabled={busy || !purchasesAvailable}
+              disabled={busy || !storeOn}
               style={styles.restore}
             >
               <Text style={[type.body, styles.restoreText]}>Restore purchase</Text>
@@ -132,12 +138,12 @@ export default function PassScreen() {
           </>
         )}
 
-        {notice ? (
+        {(notice ?? unavailable) ? (
           <Text
-            style={[type.small, { color: notice.tone === 'error' ? colors.danger : colors.mist }]}
+            style={[type.small, { color: (notice ?? unavailable)?.tone === 'error' ? colors.danger : colors.mist }]}
             accessibilityLiveRegion="polite"
           >
-            {notice.text}
+            {(notice ?? unavailable)?.text}
           </Text>
         ) : null}
       </ScrollView>

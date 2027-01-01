@@ -1,6 +1,14 @@
 import { REMOTE_DEFAULTS, RemoteValues } from '../src/config/analytics';
 import { PASS_OFFER_MILESTONES } from '../src/config/monetization';
-import { cleanParams, enabledThemeIds, eventEnabled, offerMilestones, readRemote } from '../src/domain/analytics';
+import {
+  cleanParams,
+  enabledThemeIds,
+  eventEnabled,
+  offerMilestones,
+  passSource,
+  readRemote,
+  starEvents,
+} from '../src/domain/analytics';
 import { track } from '../src/services/analytics';
 
 const remote = (over: Partial<RemoteValues> = {}): RemoteValues => ({ ...REMOTE_DEFAULTS, ...over }) as RemoteValues;
@@ -45,5 +53,32 @@ describe('analytics', () => {
 
   it('track() is a safe no-op without Firebase', () => {
     expect(() => track('star_lit', { star: 1 })).not.toThrow();
+  });
+
+  it('sends each star event once, even when a habit is unchecked and rechecked', () => {
+    const first = starEvents(0, 1);
+    expect(first.events.map((e) => e.name)).toEqual(['first_check_in', 'star_lit', 'milestone_reached']);
+    // Unchecked (stars back to 0), then checked again: the mark stays at 1, so nothing new is sent.
+    expect(starEvents(first.trackedStars, 0)).toEqual({ events: [], trackedStars: 1 });
+    expect(starEvents(first.trackedStars, 1).events).toEqual([]);
+    const next = starEvents(1, 3);
+    expect(next.events.map((e) => `${e.name}:${e.star}`)).toEqual(['star_lit:2', 'star_lit:3']);
+    expect(next.trackedStars).toBe(3);
+    expect(starEvents(74, 80).trackedStars).toBe(75);
+  });
+
+  it('allow-lists the Pass screen source', () => {
+    expect(passSource(undefined)).toBe('direct');
+    expect(passSource('offer_card')).toBe('offer_card');
+    expect(passSource(['theme'])).toBe('theme');
+    expect(passSource('anything-from-a-link')).toBe('other');
+  });
+
+  it('reads the purchases kill switch', () => {
+    expect(REMOTE_DEFAULTS.purchases_enabled).toBe(true);
+    const read = readRemote((key) =>
+      key === 'purchases_enabled' ? { asString: () => 'false', asBoolean: () => false } : undefined,
+    );
+    expect(read.purchases_enabled).toBe(false);
   });
 });

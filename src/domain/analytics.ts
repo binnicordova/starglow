@@ -1,4 +1,6 @@
-import { EVENTS, EventName, EventParams, REMOTE_DEFAULTS, RemoteValues } from '../config/analytics';
+import { EVENTS, EventName, EventParams, PASS_SOURCES, REMOTE_DEFAULTS, RemoteValues } from '../config/analytics';
+import { isMilestone } from './sky';
+import { CHALLENGE_LENGTH } from './challenge';
 
 const MAX_STRING = 40;
 
@@ -54,4 +56,29 @@ export function readRemote(
     else (out as Record<string, unknown>)[key] = v.asString();
   }
   return out;
+}
+
+/** Allow-lists the Pass screen's `source` route param. */
+export function passSource(value: string | string[] | undefined): string {
+  const v = Array.isArray(value) ? value[0] : value;
+  if (!v) return 'direct';
+  return (PASS_SOURCES as readonly string[]).includes(v) ? v : 'other';
+}
+
+/**
+ * Star events for a change in lit stars, counted against a persisted high-water mark so unchecking
+ * and rechecking a habit, or relaunching, never sends `first_check_in` or `star_lit` twice.
+ */
+export function starEvents(
+  trackedStars: number,
+  stars: number,
+): { events: { name: 'first_check_in' | 'star_lit' | 'milestone_reached'; star: number }[]; trackedStars: number } {
+  const top = Math.min(stars, CHALLENGE_LENGTH);
+  const events: { name: 'first_check_in' | 'star_lit' | 'milestone_reached'; star: number }[] = [];
+  for (let star = trackedStars + 1; star <= top; star++) {
+    if (star === 1) events.push({ name: 'first_check_in', star });
+    events.push({ name: 'star_lit', star });
+    if (isMilestone(star)) events.push({ name: 'milestone_reached', star });
+  }
+  return { events, trackedStars: Math.max(trackedStars, top) };
 }

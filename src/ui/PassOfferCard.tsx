@@ -27,12 +27,13 @@ export function PassOfferCard({
   const passOwned = useStarglow((s) => s.passOwned);
   const lastOfferDay = useStarglow((s) => s.lastPassOfferDay);
   const markPassOffered = useStarglow((s) => s.markPassOffered);
-  const milestones = offerMilestones(useRemoteConfig());
+  const remote = useRemoteConfig();
+  const milestones = offerMilestones(remote);
   const dismissedDay = useStarglow((s) => s.passOfferDismissedDay);
   const dismissPassOffer = useStarglow((s) => s.dismissPassOffer);
 
   const eligible = shouldAutoOffer({
-    passOwned,
+    passOwned: passOwned || !remote.purchases_enabled,
     stars,
     todayComplete,
     lastOfferDay,
@@ -48,7 +49,17 @@ export function PassOfferCard({
     track('pass_offer_shown', { star: stars });
   }, [eligible, markPassOffered, today, stars]);
 
-  if (!shouldShowOfferCard({ passOwned, stars, eligible, lastOfferDay, dismissedDay, today })) return null;
+  if (
+    !shouldShowOfferCard({
+      passOwned: passOwned || !remote.purchases_enabled,
+      stars,
+      eligible,
+      lastOfferDay,
+      dismissedDay,
+      today,
+    })
+  )
+    return null;
 
   return (
     <View style={styles.card} accessibilityLiveRegion="polite">
@@ -71,7 +82,10 @@ export function PassOfferCard({
           icon="star"
           role="button"
           selected={false}
-          onPress={() => router.push({ pathname: '/pass', params: { source: 'offer_card' } })}
+          onPress={() => {
+            track('pass_offer_tapped', { star: stars });
+            router.push({ pathname: '/pass', params: { source: 'offer_card' } });
+          }}
         />
       </View>
     </View>

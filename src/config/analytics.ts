@@ -18,6 +18,7 @@ export const EVENTS = {
   backup_exported: [],
   backup_restored: [],
   pass_offer_shown: ['star'],
+  pass_offer_tapped: ['star'],
   pass_viewed: ['source'],
   pass_purchase_started: [],
   pass_purchased: [],
@@ -30,6 +31,12 @@ export type EventParams = Record<string, string | number | boolean>;
 
 /** Remote Config keys with their in-app defaults, used until (and unless) a fetch succeeds. */
 export const REMOTE_DEFAULTS = {
+  /**
+   * Kill switch for real purchases. Set `false` in Remote Config (or ship it in an EAS Update) to
+   * turn purchases off: the offer card and Buy/Restore hide, no store calls are made, and a Pass
+   * already owned stays owned.
+   */
+  purchases_enabled: true,
   /** Kill switch for every `track()` call. */
   analytics_enabled: true,
   /** Comma-separated event names to drop, e.g. "star_lit,theme_selected". */
@@ -42,3 +49,6 @@ export const REMOTE_DEFAULTS = {
 
 export type RemoteKey = keyof typeof REMOTE_DEFAULTS;
 export type RemoteValues = { [K in RemoteKey]: (typeof REMOTE_DEFAULTS)[K] extends boolean ? boolean : string };
+
+/** Where the Pass screen was opened from. Anything else (e.g. a crafted deep link) is sent as `other`. */
+export const PASS_SOURCES = ['direct', 'offer_card', 'theme'] as const;
