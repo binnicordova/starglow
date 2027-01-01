@@ -4,7 +4,8 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { makeOwnRule, ruleCatalog, startDateOptions } from '../domain/onboarding';
-import { FREE_CUSTOM_RULE_LIMIT, MAX_RULE_LABEL, PRESETS, PresetId, presetRules, Rule } from '../domain/rules';
+import { customRuleLimit } from '../domain/pass';
+import { MAX_RULE_LABEL, PRESETS, PresetId, presetRules, Rule } from '../domain/rules';
 import { Reminder, useStarglow } from '../store/useStarglow';
 import { ReminderPicker } from '../ui/ReminderPicker';
 import { CheckRow, Chip, PrimaryButton, Section, TextLink } from '../ui/controls';
@@ -28,6 +29,7 @@ export default function Onboarding() {
   const startChallenge = useStarglow((s) => s.startChallenge);
   const saveReminder = useStarglow((s) => s.setReminder);
   const hasChallenge = useStarglow((s) => s.challenge !== null);
+  const ruleLimit = customRuleLimit(useStarglow((s) => s.passOwned));
 
   const rules = presetId === 'custom' ? customRules : presetRules(presetId);
   const ownCount = customRules.filter((r) => r.id.startsWith('own-')).length;
@@ -38,7 +40,7 @@ export default function Onboarding() {
     );
 
   const addOwn = () => {
-    const rule = makeOwnRule(ownLabel, customRules);
+    const rule = makeOwnRule(ownLabel, customRules, ruleLimit);
     if (!rule) return;
     setCustomRules((current) => [...current, rule]);
     setOwnLabel('');
@@ -87,7 +89,7 @@ export default function Onboarding() {
           </Section>
 
           {presetId === 'custom' ? (
-            <Section title="Your habits" hint={`Add up to ${FREE_CUSTOM_RULE_LIMIT} of your own.`}>
+            <Section title="Your habits" hint={`Add up to ${ruleLimit} of your own.`}>
               {catalog.map((rule) => (
                 <CheckRow
                   key={rule.id}
@@ -101,7 +103,7 @@ export default function Onboarding() {
                 .map((rule) => (
                   <CheckRow key={rule.id} label={rule.label} checked onPress={() => toggleCustom(rule)} />
                 ))}
-              {ownCount < FREE_CUSTOM_RULE_LIMIT ? (
+              {ownCount < ruleLimit ? (
                 <View style={styles.addRow}>
                   <TextInput
                     value={ownLabel}

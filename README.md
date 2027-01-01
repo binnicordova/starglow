@@ -11,7 +11,9 @@ npx expo start          # scan the QR code with Expo Go
 
 Daily reminders are local notifications (`expo-notifications`, no push, no server), so they work in Expo Go.
 
-Features that need native code outside Expo Go (in-app purchases via `expo-iap`) need a development build: `eas build --profile development`.
+Features that need native code outside Expo Go (the Starglow Pass, bought through `expo-iap`) need a development build: `eas build --profile development --platform android`, then `npx expo start --dev-client`. In Expo Go the Pass screen explains that purchases need the store build, and everything else works.
+
+To test the Pass, create the one-time product `starglow_pass` in Play Console and install the build from a testing track with a license-tester account.
 
 ## Checks (same as CI)
 

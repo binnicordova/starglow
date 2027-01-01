@@ -17,6 +17,10 @@ export interface StarglowState {
   reminder: Reminder | null;
   /** Cached Starglow Pass ownership; the store's purchase history is the source of truth. */
   passOwned: boolean;
+  /** Chosen sky theme id; Pass themes only draw while the Pass is owned. */
+  skyTheme: string;
+  /** Day the Pass card last appeared by itself, to keep it to at most once a day. */
+  lastPassOfferDay: DayKey | null;
   /** Set once the persisted state has loaded, so screens don't flash onboarding. */
   hydrated: boolean;
 
@@ -28,6 +32,8 @@ export interface StarglowState {
   nameConstellation: (name: string, finishedOn: DayKey) => void;
   setReminder: (reminder: Reminder | null) => void;
   setPassOwned: (owned: boolean) => void;
+  setSkyTheme: (id: string) => void;
+  markPassOffered: (day: DayKey) => void;
   replaceAll: (data: { challenge: Challenge | null; days: Days; reminder: Reminder | null }) => void;
   resetChallenge: () => void;
 }
@@ -46,6 +52,8 @@ export const useStarglow = create<StarglowState>()(
       days: {},
       reminder: null,
       passOwned: false,
+      skyTheme: 'night',
+      lastPassOfferDay: null,
       hydrated: false,
 
       startChallenge: ({ presetId, rules, startDate }) => set({ challenge: { presetId, rules, startDate }, days: {} }),
@@ -86,6 +94,8 @@ export const useStarglow = create<StarglowState>()(
 
       setReminder: (reminder) => set({ reminder }),
       setPassOwned: (passOwned) => set({ passOwned }),
+      setSkyTheme: (skyTheme) => set({ skyTheme }),
+      markPassOffered: (lastPassOfferDay) => set({ lastPassOfferDay }),
       replaceAll: ({ challenge, days, reminder }) => set({ challenge, days, reminder }),
       resetChallenge: () => set({ challenge: null, days: {} }),
     }),
@@ -93,7 +103,14 @@ export const useStarglow = create<StarglowState>()(
       name: 'starglow-state',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ challenge, days, reminder, passOwned }) => ({ challenge, days, reminder, passOwned }),
+      partialize: ({ challenge, days, reminder, passOwned, skyTheme, lastPassOfferDay }) => ({
+        challenge,
+        days,
+        reminder,
+        passOwned,
+        skyTheme,
+        lastPassOfferDay,
+      }),
       onRehydrateStorage: () => () => useStarglow.setState({ hydrated: true }),
     },
   ),

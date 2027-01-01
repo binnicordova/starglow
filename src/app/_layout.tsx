@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { useStarglow } from '../store/useStarglow';
 import { colors } from '../ui/theme';
 import { useReminderSync } from '../ui/useReminderSync';
+import { usePassSync } from '../ui/usePassSync';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -14,6 +15,7 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ Fraunces_600SemiBold, Fraunces_400Regular_Italic });
   const hydrated = useStarglow((s) => s.hydrated);
   useReminderSync();
+  usePassSync();
   // A missing font never blocks startup: fall back to the system face.
   const ready = hydrated && (fontsLoaded || Boolean(fontError));
 
