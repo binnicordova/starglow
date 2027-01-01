@@ -1,4 +1,4 @@
-import { REMOTE_DEFAULTS, RemoteValues } from '../src/config/analytics';
+import { EVENTS, REMOTE_DEFAULTS, RemoteValues } from '../src/config/analytics';
 import { PASS_OFFER_MILESTONES } from '../src/config/monetization';
 import {
   cleanParams,
@@ -18,7 +18,7 @@ describe('analytics', () => {
   it('keeps only planned params and drops free text', () => {
     expect(cleanParams('star_lit', { star: 3, note: 'private' } as never)).toEqual({ star: 3 });
     expect(cleanParams('first_check_in', { star: 1 })).toEqual({});
-    expect(cleanParams('pass_viewed', { source: 'x'.repeat(100) }).source).toHaveLength(40);
+    expect(cleanParams('offer_view', { source: 'x'.repeat(100) }).source).toHaveLength(40);
     expect(cleanParams('star_lit', { star: Number.NaN })).toEqual({});
   });
 
@@ -26,7 +26,7 @@ describe('analytics', () => {
     expect(eventEnabled('star_lit', remote())).toBe(true);
     expect(eventEnabled('star_lit', remote({ analytics_enabled: false }))).toBe(false);
     expect(eventEnabled('star_lit', remote({ analytics_disabled_events: 'theme_selected, star_lit' }))).toBe(false);
-    expect(eventEnabled('pass_viewed', remote({ analytics_disabled_events: 'star_lit' }))).toBe(true);
+    expect(eventEnabled('offer_view', remote({ analytics_disabled_events: 'star_lit' }))).toBe(true);
   });
 
   it('filters themes from remote config but always keeps Night', () => {
@@ -80,5 +80,19 @@ describe('analytics', () => {
       key === 'purchases_enabled' ? { asString: () => 'false', asBoolean: () => false } : undefined,
     );
     expect(read.purchases_enabled).toBe(false);
+  });
+
+  it('uses the shared Pass funnel event names', () => {
+    const names = Object.keys(EVENTS);
+    for (const e of [
+      'offer_view',
+      'offer_tap',
+      'purchase_start',
+      'purchase_success',
+      'purchase_fail',
+      'restore_success',
+    ])
+      expect(names).toContain(e);
+    expect(names.filter((n) => n.startsWith('pass_'))).toEqual([]);
   });
 });

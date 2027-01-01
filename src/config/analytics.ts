@@ -17,12 +17,14 @@ export const EVENTS = {
   reminder_set: ['on'],
   backup_exported: [],
   backup_restored: [],
-  pass_offer_shown: ['star'],
-  pass_offer_tapped: ['star'],
-  pass_viewed: ['source'],
-  pass_purchase_started: [],
-  pass_purchased: [],
-  pass_restored: ['owned'],
+  // Pass funnel, same names as Trophy Lake (AIN-200): offer_view > offer_tap > purchase_start >
+  // purchase_success | purchase_fail > restore_success.
+  offer_view: ['placement', 'source', 'star'],
+  offer_tap: ['placement', 'star'],
+  purchase_start: [],
+  purchase_success: [],
+  purchase_fail: ['reason'],
+  restore_success: ['owned'],
   theme_selected: ['theme'],
 } as const satisfies Record<string, readonly string[]>;
 

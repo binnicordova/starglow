@@ -31,7 +31,7 @@ export default function PassScreen() {
 
   const { source } = useLocalSearchParams<{ source?: string }>();
   useEffect(() => {
-    track('pass_viewed', { source: passSource(source) });
+    track('offer_view', { placement: 'pass_screen', source: passSource(source) });
   }, [source]);
 
   useEffect(() => {
@@ -59,9 +59,10 @@ export default function PassScreen() {
     setNotice(null);
     setBusy(true);
     try {
-      track('pass_purchase_started');
+      track('purchase_start');
       await buyPass();
     } catch {
+      track('purchase_fail', { reason: 'store_unreachable' });
       setBusy(false);
       setNotice({ tone: 'error', text: "Couldn't reach the store. Check your connection and try again." });
     }
@@ -73,7 +74,7 @@ export default function PassScreen() {
     try {
       const owned = await restorePass();
       if (owned === null) throw new Error('unavailable');
-      track('pass_restored', { owned });
+      track('restore_success', { owned });
       if (owned) setPassOwned(true);
       else setNotice({ tone: 'info', text: 'No Starglow Pass found for this store account.' });
     } catch {
