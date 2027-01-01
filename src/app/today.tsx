@@ -9,8 +9,10 @@ import { daysBetween } from '../domain/dates';
 import { formatDay } from '../domain/onboarding';
 import { MAX_NOTE, useStarglow } from '../store/useStarglow';
 import { CheckRow, Chip, Counter, PrimaryButton, Section } from '../ui/controls';
+import { ReminderPicker } from '../ui/ReminderPicker';
 import { Sky } from '../ui/Sky';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
+import { useReminderStatus } from '../ui/useReminderSync';
 import { useToday } from '../ui/useToday';
 
 const SKY_THUMB = 88;
@@ -23,6 +25,9 @@ export default function Today() {
   const setCounter = useStarglow((s) => s.setCounter);
   const setNote = useStarglow((s) => s.setNote);
   const setMark = useStarglow((s) => s.setMark);
+  const reminder = useStarglow((s) => s.reminder);
+  const setReminder = useStarglow((s) => s.setReminder);
+  const reminderStatus = useReminderStatus((s) => s.status);
 
   const progress = useMemo(
     () => (challenge ? computeProgress(challenge, days, today) : null),
@@ -150,6 +155,17 @@ export default function Today() {
               </Section>
             </>
           )}
+
+          <Section
+            title="Daily reminder"
+            hint={
+              reminder && reminderStatus === 'denied'
+                ? 'Notifications are off for Starglow. Turn them on in your phone settings to get this reminder.'
+                : 'One gentle nudge a day, at the time you pick.'
+            }
+          >
+            <ReminderPicker value={reminder} onChange={setReminder} />
+          </Section>
 
           {progress.missedDays > 0 ? (
             <Text style={[type.small, styles.missed]}>
