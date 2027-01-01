@@ -28,23 +28,21 @@ export type Days = Record<DayKey, DayEntry>;
 
 export const emptyDay = (): DayEntry => ({ checked: [], water: 0, reading: 0, note: '' });
 
+export function isRuleDone(rule: Rule, entry: DayEntry): boolean {
+  if (rule.kind === 'water') return entry.water >= (rule.target ?? 1);
+  if (rule.kind === 'reading') return entry.reading >= (rule.target ?? 1);
+  return entry.checked.includes(rule.id);
+}
+
 export function isDayComplete(rules: Rule[], entry: DayEntry | undefined): boolean {
   if (!entry || entry.mark || rules.length === 0) return false;
-  return rules.every((rule) => {
-    if (rule.kind === 'water') return entry.water >= (rule.target ?? 1);
-    if (rule.kind === 'reading') return entry.reading >= (rule.target ?? 1);
-    return entry.checked.includes(rule.id);
-  });
+  return rules.every((rule) => isRuleDone(rule, entry));
 }
 
 export function ruleProgress(rules: Rule[], entry: DayEntry | undefined): { done: number; total: number } {
   const total = rules.length;
   if (!entry) return { done: 0, total };
-  const done = rules.filter((rule) => {
-    if (rule.kind === 'water') return entry.water >= (rule.target ?? 1);
-    if (rule.kind === 'reading') return entry.reading >= (rule.target ?? 1);
-    return entry.checked.includes(rule.id);
-  }).length;
+  const done = rules.filter((rule) => isRuleDone(rule, entry)).length;
   return { done, total };
 }
 
