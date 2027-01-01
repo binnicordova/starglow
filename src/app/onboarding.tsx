@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,7 +7,7 @@ import { makeOwnRule, ruleCatalog, startDateOptions } from '../domain/onboarding
 import { FREE_CUSTOM_RULE_LIMIT, MAX_RULE_LABEL, PRESETS, PresetId, presetRules, Rule } from '../domain/rules';
 import { Reminder, useStarglow } from '../store/useStarglow';
 import { ReminderPicker } from '../ui/ReminderPicker';
-import { CheckRow, Chip, PrimaryButton, Section } from '../ui/controls';
+import { CheckRow, Chip, PrimaryButton, Section, TextLink } from '../ui/controls';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
 import { useToday } from '../ui/useToday';
 
@@ -27,6 +27,7 @@ export default function Onboarding() {
 
   const startChallenge = useStarglow((s) => s.startChallenge);
   const saveReminder = useStarglow((s) => s.setReminder);
+  const hasChallenge = useStarglow((s) => s.challenge !== null);
 
   const rules = presetId === 'custom' ? customRules : presetRules(presetId);
   const ownCount = customRules.filter((r) => r.id.startsWith('own-')).length;
@@ -48,6 +49,9 @@ export default function Onboarding() {
     saveReminder(reminder);
     router.replace('/today');
   };
+
+  // Never show the start form over a running challenge: its Start would wipe the saved days.
+  if (hasChallenge) return <Redirect href="/today" />;
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
@@ -132,6 +136,12 @@ export default function Onboarding() {
           <Section title="Daily reminder" hint="Optional. You can change it later.">
             <ReminderPicker value={reminder} onChange={setReminder} />
           </Section>
+
+          <TextLink
+            label="Moving from another phone? Restore a backup"
+            icon="upload"
+            onPress={() => router.push('/data')}
+          />
         </ScrollView>
 
         <View style={styles.footer}>

@@ -187,3 +187,26 @@ const styles = StyleSheet.create({
   section: { gap: space.xs, marginTop: space.xxl },
   sectionBody: { marginTop: space.md, gap: space.sm },
 });
+
+/** A quiet secondary action: full 48dp row, underlined so it reads as tappable. */
+export function TextLink({
+  label,
+  icon,
+  onPress,
+}: {
+  label: string;
+  icon: keyof typeof Feather.glyphMap;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable accessibilityRole="link" onPress={onPress} style={linkStyles.row} hitSlop={4}>
+      <Feather name={icon} size={18} color={colors.mist} />
+      <Text style={[type.body, linkStyles.label]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const linkStyles = StyleSheet.create({
+  row: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  label: { color: colors.mist, textDecorationLine: 'underline' },
+});
