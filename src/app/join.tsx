@@ -36,8 +36,8 @@ export default function Join() {
       <>
         <RuleList rules={invite.rules} />
         <Text style={[type.body, styles.muted]}>
-          You already have a challenge in progress, so your stars stay as they are. You can take this one when yours is
-          finished.
+          You already have a challenge in progress, so your stars stay as they are. To take this one later, open the
+          link again after yours is finished.
         </Text>
       </>
     );
