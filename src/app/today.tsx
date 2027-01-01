@@ -74,6 +74,18 @@ export default function Today() {
             finish={formatDay(progress.projectedFinish)}
           />
 
+          {progress.todayComplete ? (
+            <View style={styles.shareRow}>
+              <Chip
+                label="Share your sky"
+                icon="share-2"
+                role="button"
+                selected={false}
+                onPress={() => router.push('/share')}
+              />
+            </View>
+          ) : null}
+
           {notStarted ? (
             <Text style={[type.body, styles.muted]}>
               Your habits are ready. Come back on {formatDay(challenge.startDate)} to light your first star.
@@ -177,6 +189,7 @@ const styles = StyleSheet.create({
   content: { padding: space.xl, paddingBottom: space.xxl * 2 },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   headerText: { flex: 1 },
+  shareRow: { flexDirection: 'row', marginTop: space.md },
   skyThumb: {
     width: SKY_THUMB,
     height: SKY_THUMB,
