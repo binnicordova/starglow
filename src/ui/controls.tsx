@@ -31,16 +31,19 @@ export function Chip({
   selected,
   onPress,
   icon,
+  role = 'radio',
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   icon?: keyof typeof Feather.glyphMap;
+  /** `radio` for one-of-many choices, `switch` for independent toggles, `button` for actions. */
+  role?: 'radio' | 'switch' | 'button';
 }) {
   return (
     <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityRole={role}
+      accessibilityState={role === 'radio' ? { selected } : role === 'switch' ? { checked: selected } : undefined}
       onPress={onPress}
       style={({ pressed }) => [styles.chip, selected && styles.chipOn, pressed && styles.pressed]}
     >
@@ -147,7 +150,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.75 },
   chip: {
-    minHeight: TOUCH - 4,
+    minHeight: TOUCH,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
@@ -167,15 +170,15 @@ const styles = StyleSheet.create({
     height: 28,
     borderRadius: 8,
     borderWidth: 2,
-    borderColor: colors.line,
+    borderColor: colors.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
   boxOn: { backgroundColor: colors.glow, borderColor: colors.glow },
   count: { color: colors.starlight, fontWeight: '700', fontVariant: ['tabular-nums'] },
   round: {
-    width: TOUCH - 4,
-    height: TOUCH - 4,
+    width: TOUCH,
+    height: TOUCH,
     borderRadius: radius.pill,
     backgroundColor: colors.dusk,
     alignItems: 'center',

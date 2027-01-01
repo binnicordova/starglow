@@ -55,3 +55,12 @@ describe('formatting', () => {
     expect(formatDay('2027-03-16')).toBe('Mar 16');
   });
 });
+
+describe('msUntilMidnight', () => {
+  const { msUntilMidnight } = require('../src/ui/useToday') as typeof import('../src/ui/useToday');
+
+  it('counts to just after the next local midnight', () => {
+    expect(msUntilMidnight(new Date(2027, 0, 1, 23, 59, 0))).toBe(61_000);
+    expect(msUntilMidnight(new Date(2027, 0, 1, 0, 0, 0))).toBe(86_401_000);
+  });
+});

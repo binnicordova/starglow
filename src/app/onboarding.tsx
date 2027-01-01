@@ -1,18 +1,18 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { toDayKey } from '../domain/dates';
 import { formatTime, makeOwnRule, REMINDER_TIMES, ruleCatalog, startDateOptions } from '../domain/onboarding';
 import { FREE_CUSTOM_RULE_LIMIT, MAX_RULE_LABEL, PRESETS, PresetId, presetRules, Rule } from '../domain/rules';
 import { Reminder, useStarglow } from '../store/useStarglow';
 import { CheckRow, Chip, PrimaryButton, Section } from '../ui/controls';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
+import { useToday } from '../ui/useToday';
 
 /** One scrolling screen, every choice pre-filled, so a new user can start in a few seconds. */
 export default function Onboarding() {
-  const today = toDayKey(new Date());
+  const today = useToday();
   const startOptions = useMemo(() => startDateOptions(today), [today]);
   const catalog = useMemo(() => ruleCatalog(), []);
 
@@ -48,106 +48,108 @@ export default function Onboarding() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={type.title} accessibilityRole="header">
-          75 days. One star each.
-        </Text>
-        <Text style={[type.body, styles.lead]}>
-          Finish a day and a star lights up. At Day 75 your stars become a constellation you name.
-        </Text>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Text style={type.title} accessibilityRole="header">
+            75 days. One star each.
+          </Text>
+          <Text style={[type.body, styles.lead]}>
+            Finish a day and a star lights up. At Day 75 your stars become a constellation you name.
+          </Text>
 
-        <Section title="Pick your pace">
-          <View style={styles.presets} accessibilityRole="radiogroup">
-            {PRESETS.map((preset) => (
-              <PresetCard
-                key={preset.id}
-                title={preset.title}
-                blurb={preset.blurb}
-                detail={`${preset.rules.length} daily habits`}
-                selected={presetId === preset.id}
-                onPress={() => setPresetId(preset.id)}
-              />
-            ))}
-            <PresetCard
-              title="Custom"
-              blurb="Choose your own habits."
-              detail={`${customRules.length} daily habits`}
-              selected={presetId === 'custom'}
-              onPress={() => setPresetId('custom')}
-            />
-          </View>
-        </Section>
-
-        {presetId === 'custom' ? (
-          <Section title="Your habits" hint={`Add up to ${FREE_CUSTOM_RULE_LIMIT} of your own.`}>
-            {catalog.map((rule) => (
-              <CheckRow
-                key={rule.id}
-                label={ruleLabel(customRules.find((r) => r.id === rule.id) ?? rule)}
-                checked={customRules.some((r) => r.id === rule.id)}
-                onPress={() => toggleCustom(rule)}
-              />
-            ))}
-            {customRules
-              .filter((r) => r.id.startsWith('own-'))
-              .map((rule) => (
-                <CheckRow key={rule.id} label={rule.label} checked onPress={() => toggleCustom(rule)} />
-              ))}
-            {ownCount < FREE_CUSTOM_RULE_LIMIT ? (
-              <View style={styles.addRow}>
-                <TextInput
-                  value={ownLabel}
-                  onChangeText={setOwnLabel}
-                  onSubmitEditing={addOwn}
-                  placeholder="Add a habit, e.g. Stretch"
-                  placeholderTextColor={colors.mist}
-                  maxLength={MAX_RULE_LABEL}
-                  returnKeyType="done"
-                  style={styles.input}
-                  accessibilityLabel="New habit"
+          <Section title="Pick your pace">
+            <View style={styles.presets} accessibilityRole="radiogroup">
+              {PRESETS.map((preset) => (
+                <PresetCard
+                  key={preset.id}
+                  title={preset.title}
+                  blurb={preset.blurb}
+                  detail={`${preset.rules.length} daily habits`}
+                  selected={presetId === preset.id}
+                  onPress={() => setPresetId(preset.id)}
                 />
-                <Chip label="Add" icon="plus" selected={false} onPress={addOwn} />
-              </View>
-            ) : null}
+              ))}
+              <PresetCard
+                title="Custom"
+                blurb="Choose your own habits."
+                detail={`${customRules.length} daily habits`}
+                selected={presetId === 'custom'}
+                onPress={() => setPresetId('custom')}
+              />
+            </View>
           </Section>
-        ) : null}
 
-        <Section title="Start">
-          <View style={styles.chips} accessibilityRole="radiogroup">
-            {startOptions.map((option) => (
-              <Chip
-                key={option.key}
-                label={option.label}
-                selected={startDate === option.key}
-                onPress={() => setStartDate(option.key)}
-              />
-            ))}
-          </View>
-        </Section>
+          {presetId === 'custom' ? (
+            <Section title="Your habits" hint={`Add up to ${FREE_CUSTOM_RULE_LIMIT} of your own.`}>
+              {catalog.map((rule) => (
+                <CheckRow
+                  key={rule.id}
+                  label={ruleLabel(customRules.find((r) => r.id === rule.id) ?? rule)}
+                  checked={customRules.some((r) => r.id === rule.id)}
+                  onPress={() => toggleCustom(rule)}
+                />
+              ))}
+              {customRules
+                .filter((r) => r.id.startsWith('own-'))
+                .map((rule) => (
+                  <CheckRow key={rule.id} label={rule.label} checked onPress={() => toggleCustom(rule)} />
+                ))}
+              {ownCount < FREE_CUSTOM_RULE_LIMIT ? (
+                <View style={styles.addRow}>
+                  <TextInput
+                    value={ownLabel}
+                    onChangeText={setOwnLabel}
+                    onSubmitEditing={addOwn}
+                    placeholder="Add a habit, e.g. Stretch"
+                    placeholderTextColor={colors.mist}
+                    maxLength={MAX_RULE_LABEL}
+                    returnKeyType="done"
+                    style={styles.input}
+                    accessibilityLabel="New habit"
+                  />
+                  <Chip label="Add" icon="plus" role="button" selected={false} onPress={addOwn} />
+                </View>
+              ) : null}
+            </Section>
+          ) : null}
 
-        <Section title="Daily reminder" hint="Optional. You can change it later.">
-          <View style={styles.chips} accessibilityRole="radiogroup">
-            <Chip label="None" selected={reminder === null} onPress={() => setReminder(null)} />
-            {REMINDER_TIMES.map((time) => (
-              <Chip
-                key={`${time.hour}:${time.minute}`}
-                label={formatTime(time.hour, time.minute)}
-                icon="bell"
-                selected={reminder?.hour === time.hour && reminder?.minute === time.minute}
-                onPress={() => setReminder(time)}
-              />
-            ))}
-          </View>
-        </Section>
-      </ScrollView>
+          <Section title="Start">
+            <View style={styles.chips} accessibilityRole="radiogroup">
+              {startOptions.map((option) => (
+                <Chip
+                  key={option.key}
+                  label={option.label}
+                  selected={startDate === option.key}
+                  onPress={() => setStartDate(option.key)}
+                />
+              ))}
+            </View>
+          </Section>
 
-      <View style={styles.footer}>
-        <PrimaryButton
-          label={startDate === today ? 'Start Day 1' : 'Start my 75 days'}
-          disabled={rules.length === 0}
-          onPress={begin}
-        />
-      </View>
+          <Section title="Daily reminder" hint="Optional. You can change it later.">
+            <View style={styles.chips} accessibilityRole="radiogroup">
+              <Chip label="None" selected={reminder === null} onPress={() => setReminder(null)} />
+              {REMINDER_TIMES.map((time) => (
+                <Chip
+                  key={`${time.hour}:${time.minute}`}
+                  label={formatTime(time.hour, time.minute)}
+                  icon="bell"
+                  selected={reminder?.hour === time.hour && reminder?.minute === time.minute}
+                  onPress={() => setReminder(time)}
+                />
+              ))}
+            </View>
+          </Section>
+        </ScrollView>
+
+        <View style={styles.footer}>
+          <PrimaryButton
+            label={startDate === today ? 'Start Day 1' : 'Start my 75 days'}
+            disabled={rules.length === 0}
+            onPress={begin}
+          />
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -175,6 +177,7 @@ function PresetCard(props: { title: string; blurb: string; detail: string; selec
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.night },
+  flex: { flex: 1 },
   content: { padding: space.xl, paddingBottom: space.xxl },
   lead: { marginTop: space.md, color: colors.mist },
   presets: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

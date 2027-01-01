@@ -6,6 +6,8 @@ export const colors = {
   night: '#0E1330',
   dusk: '#1A2150',
   line: '#2E3873',
+  /** Control boundaries (checkboxes): at least 3:1 on night and dusk. */
+  control: '#6A76B8',
   starlight: '#FFF4DC',
   glow: '#FFC864',
   glowInk: '#2A1C00',

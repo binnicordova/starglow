@@ -1,18 +1,19 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Redirect } from 'expo-router';
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CHALLENGE_LENGTH, computeProgress, DayMark, emptyDay, ruleProgress } from '../domain/challenge';
-import { daysBetween, toDayKey } from '../domain/dates';
+import { daysBetween } from '../domain/dates';
 import { formatDay } from '../domain/onboarding';
 import { MAX_NOTE, useStarglow } from '../store/useStarglow';
 import { CheckRow, Chip, Counter, Section } from '../ui/controls';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
+import { useToday } from '../ui/useToday';
 
 export default function Today() {
-  const today = toDayKey(new Date());
+  const today = useToday();
   const challenge = useStarglow((s) => s.challenge);
   const days = useStarglow((s) => s.days);
   const toggleRule = useStarglow((s) => s.toggleRule);
@@ -34,92 +35,96 @@ export default function Today() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={type.small}>
-          {progress.stars} of {CHALLENGE_LENGTH} stars lit
-        </Text>
-        <Text style={type.title} accessibilityRole="header">
-          {notStarted ? `Day 1 starts ${formatDay(challenge.startDate)}` : `Day ${progress.dayNumber}`}
-        </Text>
-
-        <StatusLine
-          complete={progress.todayComplete}
-          mark={entry.mark}
-          done={done}
-          total={total}
-          finish={formatDay(progress.projectedFinish)}
-        />
-
-        {notStarted ? (
-          <Text style={[type.body, styles.muted]}>
-            Your habits are ready. Come back on {formatDay(challenge.startDate)} to light your first star.
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Text style={type.small}>
+            {progress.stars} of {CHALLENGE_LENGTH} stars lit
           </Text>
-        ) : (
-          <>
-            <Section title="Today's habits">
-              {challenge.rules.map((rule) =>
-                rule.kind === 'check' ? (
-                  <CheckRow
-                    key={rule.id}
-                    label={rule.label}
-                    checked={entry.checked.includes(rule.id)}
-                    onPress={() => toggleRule(today, rule.id)}
-                  />
-                ) : (
-                  <Counter
-                    key={rule.id}
-                    label={rule.label}
-                    unit={rule.kind === 'water' ? 'glasses' : 'pages'}
-                    value={entry[rule.kind]}
-                    target={rule.target ?? 1}
-                    onChange={(value) => setCounter(today, rule.kind as 'water' | 'reading', value)}
-                  />
-                ),
-              )}
-            </Section>
-
-            <Section title="Note">
-              <TextInput
-                value={entry.note}
-                onChangeText={(text) => setNote(today, text)}
-                placeholder="How did today feel?"
-                placeholderTextColor={colors.mist}
-                multiline
-                maxLength={MAX_NOTE}
-                style={styles.note}
-                accessibilityLabel="Note for today"
-              />
-            </Section>
-
-            <Section
-              title="Need a pause?"
-              hint="A flex or rest day lights no star and moves your finish date by one day. Nothing resets."
-            >
-              <View style={styles.chips}>
-                <Chip
-                  label="Flex day"
-                  icon="wind"
-                  selected={entry.mark === 'flex'}
-                  onPress={() => toggleMark('flex')}
-                />
-                <Chip
-                  label="Rest day"
-                  icon="moon"
-                  selected={entry.mark === 'rest'}
-                  onPress={() => toggleMark('rest')}
-                />
-              </View>
-            </Section>
-          </>
-        )}
-
-        {progress.missedDays > 0 ? (
-          <Text style={[type.small, styles.missed]}>
-            {progress.missedDays === 1 ? 'One day' : `${progress.missedDays} days`} without a star so far. No restart:
-            your constellation just finishes a little later.
+          <Text style={type.title} accessibilityRole="header">
+            {notStarted ? `Day 1 starts ${formatDay(challenge.startDate)}` : `Day ${progress.dayNumber}`}
           </Text>
-        ) : null}
-      </ScrollView>
+
+          <StatusLine
+            complete={progress.todayComplete}
+            mark={entry.mark}
+            done={done}
+            total={total}
+            finish={formatDay(progress.projectedFinish)}
+          />
+
+          {notStarted ? (
+            <Text style={[type.body, styles.muted]}>
+              Your habits are ready. Come back on {formatDay(challenge.startDate)} to light your first star.
+            </Text>
+          ) : (
+            <>
+              <Section title="Today's habits">
+                {challenge.rules.map((rule) =>
+                  rule.kind === 'check' ? (
+                    <CheckRow
+                      key={rule.id}
+                      label={rule.label}
+                      checked={entry.checked.includes(rule.id)}
+                      onPress={() => toggleRule(today, rule.id)}
+                    />
+                  ) : (
+                    <Counter
+                      key={rule.id}
+                      label={rule.label}
+                      unit={rule.kind === 'water' ? 'glasses' : 'pages'}
+                      value={entry[rule.kind]}
+                      target={rule.target ?? 1}
+                      onChange={(value) => setCounter(today, rule.kind as 'water' | 'reading', value)}
+                    />
+                  ),
+                )}
+              </Section>
+
+              <Section title="Note">
+                <TextInput
+                  value={entry.note}
+                  onChangeText={(text) => setNote(today, text)}
+                  placeholder="How did today feel?"
+                  placeholderTextColor={colors.mist}
+                  multiline
+                  maxLength={MAX_NOTE}
+                  style={styles.note}
+                  accessibilityLabel="Note for today"
+                />
+              </Section>
+
+              <Section
+                title="Need a pause?"
+                hint="A flex or rest day lights no star and moves your finish date by one day. Nothing resets."
+              >
+                <View style={styles.chips}>
+                  <Chip
+                    label="Flex day"
+                    icon="wind"
+                    role="switch"
+                    selected={entry.mark === 'flex'}
+                    onPress={() => toggleMark('flex')}
+                  />
+                  <Chip
+                    label="Rest day"
+                    icon="moon"
+                    role="switch"
+                    selected={entry.mark === 'rest'}
+                    onPress={() => toggleMark('rest')}
+                  />
+                </View>
+              </Section>
+            </>
+          )}
+
+          {progress.missedDays > 0 ? (
+            <Text style={[type.small, styles.missed]}>
+              {progress.missedDays === 1 ? 'One day' : `${progress.missedDays} days`} without a star so far. No restart:
+              your constellation just finishes a little later.
+            </Text>
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -146,6 +151,7 @@ function StatusLine(props: { complete: boolean; mark?: DayMark; done: number; to
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.night },
+  flex: { flex: 1 },
   content: { padding: space.xl, paddingBottom: space.xxl * 2 },
   muted: { color: colors.mist, marginTop: space.xl },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.md },
