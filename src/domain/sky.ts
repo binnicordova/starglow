@@ -54,3 +54,10 @@ export const MILESTONES = [1, 7, 14, 21, 30, 45, 60, 75] as const;
 export function isMilestone(star: number): boolean {
   return (MILESTONES as readonly number[]).includes(star);
 }
+
+export const MAX_CONSTELLATION_NAME = 40;
+
+/** Trimmed, single-spaced, at most 40 characters; empty means "not valid yet". */
+export function cleanConstellationName(input: string): string {
+  return input.replace(/\s+/g, ' ').trim().slice(0, MAX_CONSTELLATION_NAME).trim();
+}
