@@ -1,4 +1,4 @@
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
 import {
@@ -14,14 +14,33 @@ import { DayKey } from '../domain/dates';
 /** Writes the backup to the cache folder and opens the share sheet (Drive, Files, email...). */
 export async function exportBackup(data: BackupData, today: DayKey): Promise<void> {
   if (!(await Sharing.isAvailableAsync())) throw new Error('sharing-unavailable');
+  deleteOldBackups(Paths.cache);
   const file = new File(Paths.cache, backupFileName(today));
   file.create({ overwrite: true });
   await file.write(serializeBackup(data, new Date()));
+  await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Save your Starglow backup' });
+}
+
+/**
+ * Backups hold personal notes, so keep at most one copy on the phone. This runs before a new
+ * export, never right after sharing: on Android the share sheet can return before the target
+ * app has finished reading the file.
+ */
+function deleteOldBackups(cache: Directory) {
+  let entries: (Directory | File)[];
   try {
-    await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Save your Starglow backup' });
-  } finally {
-    // The file holds personal notes; don't leave a copy in the cache once it's been handed off.
-    if (file.exists) file.delete();
+    entries = cache.list();
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    if (entry instanceof File && /^starglow-backup-.*\.json$/.test(entry.name)) {
+      try {
+        entry.delete();
+      } catch {
+        // A file the OS already cleared or that's still open is fine to leave.
+      }
+    }
   }
 }
 
