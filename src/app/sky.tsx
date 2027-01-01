@@ -13,6 +13,8 @@ import { PrimaryButton } from '../ui/controls';
 import { Sky } from '../ui/Sky';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
 import { useToday } from '../ui/useToday';
+import { ThemePicker } from '../ui/ThemePicker';
+import { useSkyTheme } from '../ui/useSkyTheme';
 
 export default function SkyScreen() {
   const today = useToday();
@@ -21,6 +23,7 @@ export default function SkyScreen() {
   const nameConstellation = useStarglow((s) => s.nameConstellation);
   const [draft, setDraft] = useState('');
   const [size, setSize] = useState(0);
+  const skyTheme = useSkyTheme();
 
   const progress = useMemo(
     () => (challenge ? computeProgress(challenge, days, today) : null),
@@ -61,7 +64,7 @@ export default function SkyScreen() {
           </Text>
 
           <View style={styles.skyBox} onLayout={(e) => setSize(Math.floor(e.nativeEvent.layout.width))}>
-            {size > 0 ? <Sky seed={challenge.startDate} lit={progress.stars} size={size} /> : null}
+            {size > 0 ? <Sky seed={challenge.startDate} lit={progress.stars} size={size} theme={skyTheme} /> : null}
           </View>
 
           {needsName ? (
@@ -90,6 +93,7 @@ export default function SkyScreen() {
                 </View>
               ) : null}
               <Stats flex={progress.flexDays} rest={progress.restDays} missed={progress.missedDays} />
+              {progress.stars > 0 ? <ThemePicker /> : null}
             </>
           )}
         </ScrollView>

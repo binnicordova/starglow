@@ -14,6 +14,8 @@ import { Sky } from '../ui/Sky';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
 import { useReminderStatus } from '../ui/useReminderSync';
 import { useToday } from '../ui/useToday';
+import { PassOfferCard } from '../ui/PassOfferCard';
+import { useSkyTheme } from '../ui/useSkyTheme';
 
 const SKY_THUMB = 88;
 
@@ -28,6 +30,7 @@ export default function Today() {
   const reminder = useStarglow((s) => s.reminder);
   const setReminder = useStarglow((s) => s.setReminder);
   const reminderStatus = useReminderStatus((s) => s.status);
+  const skyTheme = useSkyTheme();
 
   const progress = useMemo(
     () => (challenge ? computeProgress(challenge, days, today) : null),
@@ -60,7 +63,7 @@ export default function Today() {
               onPress={() => router.push('/sky')}
               style={({ pressed }) => [styles.skyThumb, pressed && { opacity: 0.75 }]}
             >
-              <Sky seed={challenge.startDate} lit={progress.stars} size={SKY_THUMB} />
+              <Sky seed={challenge.startDate} lit={progress.stars} size={SKY_THUMB} theme={skyTheme} />
             </Pressable>
           </View>
 
@@ -90,6 +93,8 @@ export default function Today() {
               />
             </View>
           ) : null}
+
+          <PassOfferCard stars={progress.stars} todayComplete={progress.todayComplete} today={today} />
 
           {notStarted ? (
             <Text style={[type.body, styles.muted]}>

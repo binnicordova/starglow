@@ -41,7 +41,8 @@
       "expo-font",
       "expo-splash-screen",
       "expo-sharing",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-iap"
     ]
   }
 }

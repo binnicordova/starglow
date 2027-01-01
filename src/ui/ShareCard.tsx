@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { APP_NAME, cardSubtitle, cardTitle, STORE_URL } from '../domain/share';
 import { Sky } from './Sky';
 import { colors, fonts, radius, space } from './theme';
+import { useSkyTheme } from './useSkyTheme';
 
 export const CARD_WIDTH = 320;
 export const CARD_HEIGHT = 400; // 4:5, the share-friendly portrait ratio
@@ -24,6 +25,7 @@ export function ShareCard({
 }) {
   // The sky gets whatever height the text leaves, so draw it at the box's real size.
   const [skySize, setSkySize] = useState(0);
+  const skyTheme = useSkyTheme();
   return (
     <View ref={ref} collapsable={false} style={styles.card}>
       <Text style={styles.title} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
@@ -39,7 +41,7 @@ export function ShareCard({
           setSkySize(Math.floor(Math.min(width, height)));
         }}
       >
-        {skySize > 0 ? <Sky seed={seed} lit={stars} size={skySize} /> : null}
+        {skySize > 0 ? <Sky seed={seed} lit={stars} size={skySize} theme={skyTheme} /> : null}
       </View>
       <Text style={styles.brand}>{APP_NAME}: 75 Day Challenge</Text>
       <Text style={styles.store}>{STORE_URL.replace('https://', '')}</Text>
