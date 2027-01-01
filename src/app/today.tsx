@@ -16,6 +16,7 @@ import { useReminderStatus } from '../ui/useReminderSync';
 import { useToday } from '../ui/useToday';
 import { PassOfferCard } from '../ui/PassOfferCard';
 import { useSkyTheme } from '../ui/useSkyTheme';
+import { track } from '../services/analytics';
 
 const SKY_THUMB = 88;
 
@@ -170,7 +171,13 @@ export default function Today() {
                   : 'One gentle nudge a day, at the time you pick.'
               }
             >
-              <ReminderPicker value={reminder} onChange={setReminder} />
+              <ReminderPicker
+                value={reminder}
+                onChange={(r) => {
+                  setReminder(r);
+                  track('reminder_set', { on: r !== null });
+                }}
+              />
             </Section>
           )}
 

@@ -42,3 +42,7 @@ yarn-error.*
 
 # local
 .env
+
+# Firebase config is supplied at build time, never committed
+google-services.json
+GoogleService-Info.plist

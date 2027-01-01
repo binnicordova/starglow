@@ -10,6 +10,7 @@ import { useStarglow } from '../store/useStarglow';
 import { PrimaryButton, Section } from '../ui/controls';
 import { colors, space, TOUCH, type } from '../ui/theme';
 import { useToday } from '../ui/useToday';
+import { track } from '../services/analytics';
 
 type Message = { tone: 'error'; text: string } | null;
 
@@ -26,6 +27,7 @@ export default function DataScreen() {
     try {
       const { challenge, days, reminder } = useStarglow.getState();
       await exportBackup({ challenge, days, reminder }, today);
+      track('backup_exported');
     } catch {
       setMessage({ tone: 'error', text: "Couldn't open sharing to save the file. Try again." });
     } finally {
@@ -35,6 +37,7 @@ export default function DataScreen() {
 
   const apply = (data: BackupData) => {
     replaceAll(data);
+    track('backup_restored');
     // Reset the stack so Back can't return to onboarding (whose Start would wipe the restore).
     // The index route then sends people to Today, or to onboarding if the backup had no challenge.
     if (router.canDismiss()) router.dismissAll();

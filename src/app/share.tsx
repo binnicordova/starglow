@@ -7,12 +7,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 
 import { computeProgress } from '../domain/challenge';
-import { challengeLink, inviteMessage } from '../domain/share';
+import { cardKind, challengeLink, inviteMessage } from '../domain/share';
 import { useStarglow } from '../store/useStarglow';
 import { Chip, PrimaryButton } from '../ui/controls';
 import { CardRef, ShareCard } from '../ui/ShareCard';
 import { colors, space, TOUCH, type } from '../ui/theme';
 import { useToday } from '../ui/useToday';
+import { track } from '../services/analytics';
 
 export default function ShareScreen() {
   const today = useToday();
@@ -35,6 +36,7 @@ export default function ShareScreen() {
       if (!(await Sharing.isAvailableAsync())) throw new Error('unavailable');
       const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' });
       await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Share your sky' });
+      track('share_card', { kind: cardKind(progress.stars), star: progress.stars });
     } catch {
       setError("Couldn't open sharing. Try again, or use Challenge a friend to send a link.");
     } finally {
@@ -44,7 +46,11 @@ export default function ShareScreen() {
 
   const challengeFriend = () => {
     const link = challengeLink(challenge.presetId, challenge.rules);
-    Share.share({ message: inviteMessage(link, progress.stars) }).catch(() => {});
+    Share.share({ message: inviteMessage(link, progress.stars) })
+      .then((r) => {
+        if (r.action === Share.sharedAction) track('invite_sent', { preset: challenge.presetId });
+      })
+      .catch(() => {});
   };
 
   return (

@@ -28,7 +28,10 @@ export const PASS_UNLOCKS = [
   { icon: 'plus-circle', title: 'More of your own habits', body: 'Up to 12 custom habits instead of 3.', ready: true },
 ] as const;
 
-/** Star counts at which Today may show the Pass card on its own (never before the first star). */
+/**
+ * Star counts at which Today may show the Pass card on its own (never before the first star).
+ * Remote Config `pass_offer_milestones` can override these; this is the in-app default.
+ */
 export const PASS_OFFER_MILESTONES: readonly number[] = [3, 7, 21, 50];
 
 export const READY_UNLOCKS = PASS_UNLOCKS.filter((u) => u.ready);

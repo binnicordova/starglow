@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,8 +8,11 @@ import { READY_UNLOCKS } from '../config/monetization';
 import { buyPass, loadPassProduct, purchasesAvailable, restorePass } from '../services/purchases';
 import { useStarglow } from '../store/useStarglow';
 import { PrimaryButton } from '../ui/controls';
+import { useStoreEnabled } from '../ui/useStoreEnabled';
+import { passSource } from '../domain/analytics';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
 import { usePurchaseEvents } from '../ui/usePassSync';
+import { track } from '../services/analytics';
 
 type Notice = { tone: 'info' | 'error'; text: string } | null;
 
@@ -18,16 +21,25 @@ export default function PassScreen() {
   const setPassOwned = useStarglow((s) => s.setPassOwned);
   const [price, setPrice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<Notice>(
-    purchasesAvailable ? null : { tone: 'info', text: 'Purchases work in the Play Store version of Starglow.' },
-  );
+  const storeOn = useStoreEnabled();
+  const [notice, setNotice] = useState<Notice>(null);
+  const unavailable: Notice = !purchasesAvailable
+    ? { tone: 'info', text: 'Purchases work in the Play Store version of Starglow.' }
+    : !storeOn
+      ? { tone: 'info', text: 'Purchases are paused for now. A Pass you own stays yours.' }
+      : null;
+
+  const { source } = useLocalSearchParams<{ source?: string }>();
+  useEffect(() => {
+    track('pass_viewed', { source: passSource(source) });
+  }, [source]);
 
   useEffect(() => {
-    if (!purchasesAvailable || passOwned) return;
+    if (!storeOn || passOwned) return;
     loadPassProduct()
       .then((product) => setPrice(product?.price ?? null))
       .catch(() => setPrice(null));
-  }, [passOwned]);
+  }, [passOwned, storeOn]);
 
   useEffect(
     () =>
@@ -47,6 +59,7 @@ export default function PassScreen() {
     setNotice(null);
     setBusy(true);
     try {
+      track('pass_purchase_started');
       await buyPass();
     } catch {
       setBusy(false);
@@ -60,6 +73,7 @@ export default function PassScreen() {
     try {
       const owned = await restorePass();
       if (owned === null) throw new Error('unavailable');
+      track('pass_restored', { owned });
       if (owned) setPassOwned(true);
       else setNotice({ tone: 'info', text: 'No Starglow Pass found for this store account.' });
     } catch {
@@ -110,13 +124,13 @@ export default function PassScreen() {
           <>
             <PrimaryButton
               label={busy ? 'Working…' : price ? `Get the Pass · ${price}` : 'Get the Pass'}
-              disabled={busy || !purchasesAvailable}
+              disabled={busy || !storeOn}
               onPress={onBuy}
             />
             <Pressable
               accessibilityRole="button"
               onPress={onRestore}
-              disabled={busy || !purchasesAvailable}
+              disabled={busy || !storeOn}
               style={styles.restore}
             >
               <Text style={[type.body, styles.restoreText]}>Restore purchase</Text>
@@ -124,12 +138,12 @@ export default function PassScreen() {
           </>
         )}
 
-        {notice ? (
+        {(notice ?? unavailable) ? (
           <Text
-            style={[type.small, { color: notice.tone === 'error' ? colors.danger : colors.mist }]}
+            style={[type.small, { color: (notice ?? unavailable)?.tone === 'error' ? colors.danger : colors.mist }]}
             accessibilityLiveRegion="polite"
           >
-            {notice.text}
+            {(notice ?? unavailable)?.text}
           </Text>
         ) : null}
       </ScrollView>

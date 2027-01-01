@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 
-import { PurchaseEvent, purchasesAvailable, restorePass, watchPassPurchases } from '../services/purchases';
+import { PurchaseEvent, restorePass, watchPassPurchases } from '../services/purchases';
+import { useStoreEnabled } from './useStoreEnabled';
 import { useStarglow } from '../store/useStarglow';
+import { track } from '../services/analytics';
 
 /** Latest purchase outcome, in memory only, so the Pass screen can show pending or errors. */
 export const usePurchaseEvents = create<{ last: PurchaseEvent | null }>(() => ({ last: null }));
@@ -14,11 +16,16 @@ export const usePurchaseEvents = create<{ last: PurchaseEvent | null }>(() => ({
  */
 export function usePassSync() {
   const hydrated = useStarglow((s) => s.hydrated);
+  const storeOn = useStoreEnabled();
 
   useEffect(() => {
-    if (!hydrated || !purchasesAvailable) return;
+    // Kill switch off: no store calls at all. An owned Pass stays owned (the flag is never cleared).
+    if (!hydrated || !storeOn) return;
     const unsubscribe = watchPassPurchases((event) => {
-      if (event.kind === 'owned') useStarglow.getState().setPassOwned(true);
+      if (event.kind === 'owned') {
+        if (!useStarglow.getState().passOwned) track('pass_purchased');
+        useStarglow.getState().setPassOwned(true);
+      }
       usePurchaseEvents.setState({ last: event });
     });
     restorePass()
@@ -28,5 +35,5 @@ export function usePassSync() {
       })
       .catch(() => {});
     return unsubscribe;
-  }, [hydrated]);
+  }, [hydrated, storeOn]);
 }
