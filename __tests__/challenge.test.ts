@@ -9,7 +9,7 @@ import {
 } from '../src/domain/challenge';
 import { addDays, daysBetween, isDayKey, toDayKey } from '../src/domain/dates';
 import { presetRules, sanitizeRules } from '../src/domain/rules';
-import { constellation, seedFrom } from '../src/domain/sky';
+import { cleanConstellationName, constellation, seedFrom } from '../src/domain/sky';
 
 const rules = presetRules('soft');
 const start = '2027-01-01';
@@ -114,5 +114,13 @@ describe('ruleProgress', () => {
     const entry = { ...emptyDay(), water: 6, reading: 2, checked: ['move'] };
     expect(ruleProgress(rules, entry)).toEqual({ done: 2, total: 4 });
     expect(ruleProgress(rules, { ...entry, reading: 5, checked: ['move', 'calm'] })).toEqual({ done: 4, total: 4 });
+  });
+});
+
+describe('cleanConstellationName', () => {
+  it('trims, collapses spaces and caps the length', () => {
+    expect(cleanConstellationName('  The   Quiet  Fox ')).toBe('The Quiet Fox');
+    expect(cleanConstellationName('   ')).toBe('');
+    expect(cleanConstellationName('x'.repeat(60))).toHaveLength(40);
   });
 });

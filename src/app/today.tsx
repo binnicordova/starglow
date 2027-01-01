@@ -1,16 +1,19 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useMemo } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CHALLENGE_LENGTH, computeProgress, DayMark, emptyDay, ruleProgress } from '../domain/challenge';
 import { daysBetween } from '../domain/dates';
 import { formatDay } from '../domain/onboarding';
 import { MAX_NOTE, useStarglow } from '../store/useStarglow';
-import { CheckRow, Chip, Counter, Section } from '../ui/controls';
+import { CheckRow, Chip, Counter, PrimaryButton, Section } from '../ui/controls';
+import { Sky } from '../ui/Sky';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
 import { useToday } from '../ui/useToday';
+
+const SKY_THUMB = 88;
 
 export default function Today() {
   const today = useToday();
@@ -37,12 +40,31 @@ export default function Today() {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text style={type.small}>
-            {progress.stars} of {CHALLENGE_LENGTH} stars lit
-          </Text>
-          <Text style={type.title} accessibilityRole="header">
-            {notStarted ? `Day 1 starts ${formatDay(challenge.startDate)}` : `Day ${progress.dayNumber}`}
-          </Text>
+          <View style={styles.header}>
+            <View style={styles.headerText}>
+              <Text style={type.small}>
+                {progress.stars} of {CHALLENGE_LENGTH} stars lit
+              </Text>
+              <Text style={type.title} accessibilityRole="header">
+                {notStarted ? `Day 1 starts ${formatDay(challenge.startDate)}` : `Day ${progress.dayNumber}`}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open your sky"
+              onPress={() => router.push('/sky')}
+              style={({ pressed }) => [styles.skyThumb, pressed && { opacity: 0.75 }]}
+            >
+              <Sky seed={challenge.startDate} lit={progress.stars} size={SKY_THUMB} />
+            </Pressable>
+          </View>
+
+          {progress.finished && !challenge.constellationName ? (
+            <View style={styles.finishBox}>
+              <Text style={type.heading}>All {CHALLENGE_LENGTH} stars are lit</Text>
+              <PrimaryButton label="Name your constellation" onPress={() => router.push('/sky')} />
+            </View>
+          ) : null}
 
           <StatusLine
             complete={progress.todayComplete}
@@ -153,6 +175,23 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.night },
   flex: { flex: 1 },
   content: { padding: space.xl, paddingBottom: space.xxl * 2 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  headerText: { flex: 1 },
+  skyThumb: {
+    width: SKY_THUMB,
+    height: SKY_THUMB,
+    borderRadius: radius.md,
+    backgroundColor: colors.dusk,
+    overflow: 'hidden',
+  },
+  finishBox: {
+    gap: space.md,
+    marginTop: space.xl,
+    padding: space.lg,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.glow,
+  },
   muted: { color: colors.mist, marginTop: space.xl },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.md },
   note: {
