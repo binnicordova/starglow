@@ -32,12 +32,14 @@ describe('reminders', () => {
 
 describe('syncReminder', () => {
   const scheduled: unknown[] = [];
+  const permission = { granted: true, canAskAgain: true };
+  const requestPermissionsAsync = jest.fn(async () => ({ granted: false }));
   beforeAll(() => {
     jest.resetModules();
     jest.doMock('expo-notifications', () => ({
       setNotificationHandler: jest.fn(),
-      getPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
-      requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
+      getPermissionsAsync: jest.fn(async () => ({ ...permission })),
+      requestPermissionsAsync,
       setNotificationChannelAsync: jest.fn(async () => null),
       AndroidImportance: { DEFAULT: 3 },
       SchedulableTriggerInputTypes: { DAILY: 'daily' },
@@ -64,5 +66,17 @@ describe('syncReminder', () => {
     const { syncReminder } = require('../src/services/reminders');
     await expect(syncReminder(null)).resolves.toBe('off');
     expect(scheduled).toHaveLength(0);
+  });
+
+  it('asks when a time is picked, but a foreground retry after a denial only checks', async () => {
+    const { syncReminder } = require('../src/services/reminders');
+    permission.granted = false;
+    await expect(syncReminder({ hour: 20, minute: 0 })).resolves.toBe('denied');
+    expect(requestPermissionsAsync).toHaveBeenCalledTimes(1);
+    await expect(syncReminder({ hour: 20, minute: 0 }, { ask: false })).resolves.toBe('denied');
+    expect(requestPermissionsAsync).toHaveBeenCalledTimes(1);
+    permission.granted = true;
+    await expect(syncReminder({ hour: 20, minute: 0 }, { ask: false })).resolves.toBe('scheduled');
+    expect(requestPermissionsAsync).toHaveBeenCalledTimes(1);
   });
 });

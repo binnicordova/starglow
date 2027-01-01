@@ -18,30 +18,35 @@ Notifications.setNotificationHandler({
   }),
 });
 
-async function ensurePermission(): Promise<boolean> {
+async function ensurePermission(ask: boolean): Promise<boolean> {
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return true;
-  if (!current.canAskAgain) return false;
+  if (!ask || !current.canAskAgain) return false;
   const asked = await Notifications.requestPermissionsAsync();
   return asked.granted;
 }
 
 let queue: Promise<unknown> = Promise.resolve();
 let latest: Reminder | null = null;
+let latestAsk = true;
 
 /**
  * Makes the scheduled notifications match the saved reminder: at most one daily local
  * notification, nothing when the reminder is off. Calls run one at a time and each applies
  * the latest requested value, so quick changes can never leave two reminders scheduled.
+ *
+ * `ask: false` only checks the permission and never shows the system dialog. Use it for
+ * background re-syncs (e.g. returning to the app) so a user who just said no isn't asked again.
  */
-export function syncReminder(reminder: Reminder | null): Promise<ReminderStatus> {
+export function syncReminder(reminder: Reminder | null, options: { ask?: boolean } = {}): Promise<ReminderStatus> {
   latest = reminder;
-  const run = queue.then(() => applyReminder(latest));
+  latestAsk = options.ask ?? true;
+  const run = queue.then(() => applyReminder(latest, latestAsk));
   queue = run.catch(() => {});
   return run;
 }
 
-async function applyReminder(reminder: Reminder | null): Promise<ReminderStatus> {
+async function applyReminder(reminder: Reminder | null, ask: boolean): Promise<ReminderStatus> {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
     if (!reminder) return 'off';
@@ -51,7 +56,7 @@ async function applyReminder(reminder: Reminder | null): Promise<ReminderStatus>
         importance: AndroidImportance.DEFAULT,
       });
     }
-    if (!(await ensurePermission())) return 'denied';
+    if (!(await ensurePermission(ask))) return 'denied';
     await Notifications.scheduleNotificationAsync({
       content: { title: REMINDER_CONTENT.title, body: REMINDER_CONTENT.body },
       trigger: {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 
@@ -28,6 +28,7 @@ export function useReminderSync() {
   // Bumped when the app returns to the foreground after a denial, so turning notifications
   // on in system settings takes effect without a restart.
   const [retry, setRetry] = useState(0);
+  const lastRetry = useRef(0);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
@@ -41,7 +42,10 @@ export function useReminderSync() {
     if (!hydrated) return;
     let cancelled = false;
     const reminder = hour === undefined || minute === undefined ? null : { hour, minute };
-    syncReminder(effectiveReminder(reminder, active)).then((status) => {
+    // A foreground retry only checks the permission; asking happens when the user picks a time.
+    const ask = retry === lastRetry.current;
+    lastRetry.current = retry;
+    syncReminder(effectiveReminder(reminder, active), { ask }).then((status) => {
       if (!cancelled) useReminderStatus.setState({ status });
     });
     return () => {
