@@ -26,11 +26,22 @@ async function ensurePermission(): Promise<boolean> {
   return asked.granted;
 }
 
+let queue: Promise<unknown> = Promise.resolve();
+let latest: Reminder | null = null;
+
 /**
  * Makes the scheduled notifications match the saved reminder: at most one daily local
- * notification, nothing when the reminder is off. Safe to call repeatedly.
+ * notification, nothing when the reminder is off. Calls run one at a time and each applies
+ * the latest requested value, so quick changes can never leave two reminders scheduled.
  */
-export async function syncReminder(reminder: Reminder | null): Promise<ReminderStatus> {
+export function syncReminder(reminder: Reminder | null): Promise<ReminderStatus> {
+  latest = reminder;
+  const run = queue.then(() => applyReminder(latest));
+  queue = run.catch(() => {});
+  return run;
+}
+
+async function applyReminder(reminder: Reminder | null): Promise<ReminderStatus> {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
     if (!reminder) return 'off';

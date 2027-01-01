@@ -156,16 +156,18 @@ export default function Today() {
             </>
           )}
 
-          <Section
-            title="Daily reminder"
-            hint={
-              reminder && reminderStatus === 'denied'
-                ? 'Notifications are off for Starglow. Turn them on in your phone settings to get this reminder.'
-                : 'One gentle nudge a day, at the time you pick.'
-            }
-          >
-            <ReminderPicker value={reminder} onChange={setReminder} />
-          </Section>
+          {progress.finished ? null : (
+            <Section
+              title="Daily reminder"
+              hint={
+                reminder && reminderStatus === 'denied'
+                  ? 'Notifications are off for Starglow. Turn them on in your phone settings to get this reminder.'
+                  : 'One gentle nudge a day, at the time you pick.'
+              }
+            >
+              <ReminderPicker value={reminder} onChange={setReminder} />
+            </Section>
+          )}
 
           {progress.missedDays > 0 ? (
             <Text style={[type.small, styles.missed]}>

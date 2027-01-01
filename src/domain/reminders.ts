@@ -19,9 +19,12 @@ export function sameReminder(a: Reminder | null, b: Reminder | null): boolean {
   return a.hour === b.hour && a.minute === b.minute;
 }
 
-/** The reminder to schedule: only while a challenge exists, and only a valid time. */
-export function effectiveReminder(reminder: Reminder | null, hasChallenge: boolean): Reminder | null {
-  return hasChallenge && isValidReminder(reminder) ? reminder : null;
+/**
+ * The reminder to schedule: only while a challenge is running (started and not yet at its
+ * 75th star), and only a valid time. A finished challenge never keeps nudging.
+ */
+export function effectiveReminder(reminder: Reminder | null, challengeActive: boolean): Reminder | null {
+  return challengeActive && isValidReminder(reminder) ? reminder : null;
 }
 
 /** Gentle, guilt-free copy. It repeats daily, so it can't mention a day number or streak. */
