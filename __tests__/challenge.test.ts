@@ -1,4 +1,12 @@
-import { CHALLENGE_LENGTH, Challenge, computeProgress, Days, emptyDay, isDayComplete } from '../src/domain/challenge';
+import {
+  CHALLENGE_LENGTH,
+  Challenge,
+  computeProgress,
+  Days,
+  emptyDay,
+  isDayComplete,
+  ruleProgress,
+} from '../src/domain/challenge';
 import { addDays, daysBetween, isDayKey, toDayKey } from '../src/domain/dates';
 import { presetRules, sanitizeRules } from '../src/domain/rules';
 import { constellation, seedFrom } from '../src/domain/sky';
@@ -95,5 +103,16 @@ describe('constellation', () => {
       expect(s.x).toBeGreaterThanOrEqual(0.04);
       expect(s.x).toBeLessThanOrEqual(0.96);
     }
+  });
+});
+
+describe('ruleProgress', () => {
+  const rules = presetRules('soft');
+
+  it('counts each finished habit, counters included', () => {
+    expect(ruleProgress(rules, undefined)).toEqual({ done: 0, total: 4 });
+    const entry = { ...emptyDay(), water: 6, reading: 2, checked: ['move'] };
+    expect(ruleProgress(rules, entry)).toEqual({ done: 2, total: 4 });
+    expect(ruleProgress(rules, { ...entry, reading: 5, checked: ['move', 'calm'] })).toEqual({ done: 4, total: 4 });
   });
 });
