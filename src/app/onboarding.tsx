@@ -19,7 +19,9 @@ export default function Onboarding() {
   const [presetId, setPresetId] = useState<PresetId>('soft');
   const [customRules, setCustomRules] = useState<Rule[]>(() => presetRules('soft'));
   const [ownLabel, setOwnLabel] = useState('');
-  const [startDate, setStartDate] = useState(today);
+  // Keep the chosen option, not a date, so "Today" stays today if the screen is open past midnight.
+  const [startLabel, setStartLabel] = useState('Today');
+  const startDate = (startOptions.find((o) => o.label === startLabel) ?? startOptions[0])?.key ?? today;
   const [reminder, setReminder] = useState<Reminder | null>(null);
 
   const startChallenge = useStarglow((s) => s.startChallenge);
@@ -120,7 +122,7 @@ export default function Onboarding() {
                   key={option.key}
                   label={option.label}
                   selected={startDate === option.key}
-                  onPress={() => setStartDate(option.key)}
+                  onPress={() => setStartLabel(option.label)}
                 />
               ))}
             </View>
