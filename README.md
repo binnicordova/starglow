@@ -9,6 +9,8 @@ npm ci
 npx expo start          # scan the QR code with Expo Go
 ```
 
+Daily reminders are local notifications (`expo-notifications`, no push, no server), so they work in Expo Go.
+
 Features that need native code outside Expo Go (in-app purchases via `expo-iap`) need a development build: `eas build --profile development`.
 
 ## Checks (same as CI)

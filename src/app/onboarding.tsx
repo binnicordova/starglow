@@ -3,9 +3,10 @@ import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { formatTime, makeOwnRule, REMINDER_TIMES, ruleCatalog, startDateOptions } from '../domain/onboarding';
+import { makeOwnRule, ruleCatalog, startDateOptions } from '../domain/onboarding';
 import { FREE_CUSTOM_RULE_LIMIT, MAX_RULE_LABEL, PRESETS, PresetId, presetRules, Rule } from '../domain/rules';
 import { Reminder, useStarglow } from '../store/useStarglow';
+import { ReminderPicker } from '../ui/ReminderPicker';
 import { CheckRow, Chip, PrimaryButton, Section } from '../ui/controls';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
 import { useToday } from '../ui/useToday';
@@ -129,18 +130,7 @@ export default function Onboarding() {
           </Section>
 
           <Section title="Daily reminder" hint="Optional. You can change it later.">
-            <View style={styles.chips} accessibilityRole="radiogroup">
-              <Chip label="None" selected={reminder === null} onPress={() => setReminder(null)} />
-              {REMINDER_TIMES.map((time) => (
-                <Chip
-                  key={`${time.hour}:${time.minute}`}
-                  label={formatTime(time.hour, time.minute)}
-                  icon="bell"
-                  selected={reminder?.hour === time.hour && reminder?.minute === time.minute}
-                  onPress={() => setReminder(time)}
-                />
-              ))}
-            </View>
+            <ReminderPicker value={reminder} onChange={setReminder} />
           </Section>
         </ScrollView>
 
