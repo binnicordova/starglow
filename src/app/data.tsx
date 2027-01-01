@@ -35,7 +35,9 @@ export default function DataScreen() {
 
   const apply = (data: BackupData) => {
     replaceAll(data);
-    // The index route sends people to Today, or to onboarding if the backup had no challenge.
+    // Reset the stack so Back can't return to onboarding (whose Start would wipe the restore).
+    // The index route then sends people to Today, or to onboarding if the backup had no challenge.
+    if (router.canDismiss()) router.dismissAll();
     router.replace('/');
   };
 

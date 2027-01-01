@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -27,6 +27,7 @@ export default function Onboarding() {
 
   const startChallenge = useStarglow((s) => s.startChallenge);
   const saveReminder = useStarglow((s) => s.setReminder);
+  const hasChallenge = useStarglow((s) => s.challenge !== null);
 
   const rules = presetId === 'custom' ? customRules : presetRules(presetId);
   const ownCount = customRules.filter((r) => r.id.startsWith('own-')).length;
@@ -48,6 +49,9 @@ export default function Onboarding() {
     saveReminder(reminder);
     router.replace('/today');
   };
+
+  // Never show the start form over a running challenge: its Start would wipe the saved days.
+  if (hasChallenge) return <Redirect href="/today" />;
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>

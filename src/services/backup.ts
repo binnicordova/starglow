@@ -17,7 +17,12 @@ export async function exportBackup(data: BackupData, today: DayKey): Promise<voi
   const file = new File(Paths.cache, backupFileName(today));
   file.create({ overwrite: true });
   await file.write(serializeBackup(data, new Date()));
-  await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Save your Starglow backup' });
+  try {
+    await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Save your Starglow backup' });
+  } finally {
+    // The file holds personal notes; don't leave a copy in the cache once it's been handed off.
+    if (file.exists) file.delete();
+  }
 }
 
 /** Lets the user pick a backup file. Resolves `null` when they cancel. */
