@@ -2,4 +2,3 @@ Welcome to Starglow v1.0.0!
 • Soft, Medium, Hard or custom 75-day rules
 • Daily checklist with water and reading counters
 • Each finished day lights a star; at Day 75 they form your constellation
-• Starglow Pass: one-time purchase for photos, time-lapse, sky themes, reflections, certificate and extra rules
