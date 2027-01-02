@@ -2,8 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { sanitizeSavedData } from '../domain/backup';
 import { Challenge, computeProgress, DayEntry, DayMark, Days, emptyDay } from '../domain/challenge';
-import { DayKey, toDayKey } from '../domain/dates';
+import { DayKey, isDayKey, toDayKey } from '../domain/dates';
 import { MAX_COUNTER_TARGET, PresetId, Rule } from '../domain/rules';
 
 export interface Reminder {
@@ -47,6 +48,26 @@ export interface StarglowState {
 }
 
 export const MAX_NOTE = 500;
+
+const nonNegativeInt = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+const dayOrNull = (v: unknown): DayKey | null => (isDayKey(v) ? v : null);
+
+/** Exported for tests. Turns whatever was saved into a valid state slice; never throws. */
+export function sanitizePersisted(raw: unknown): Partial<StarglowState> {
+  const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const { challenge, days, reminder } = sanitizeSavedData(r);
+  return {
+    challenge,
+    days,
+    reminder,
+    passOwned: r.passOwned === true,
+    skyTheme: typeof r.skyTheme === 'string' && r.skyTheme ? r.skyTheme : 'night',
+    lastPassOfferDay: dayOrNull(r.lastPassOfferDay),
+    passOfferDismissedDay: dayOrNull(r.passOfferDismissedDay),
+    passOfferDismissals: nonNegativeInt(r.passOfferDismissals),
+    trackedStars: challenge ? nonNegativeInt(r.trackedStars) : 0,
+  };
+}
 
 const updateDay = (days: Days, day: DayKey, fn: (entry: DayEntry) => DayEntry): Days => ({
   ...days,
@@ -146,6 +167,9 @@ export const useStarglow = create<StarglowState>()(
         passOfferDismissals,
         trackedStars,
       }),
+      // Saved state is untrusted (older versions, a bad write): keep only fields that validate.
+      migrate: (persisted) => persisted as StarglowState,
+      merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
       onRehydrateStorage: () => () => useStarglow.setState({ hydrated: true }),
     },
   ),
