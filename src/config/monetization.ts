@@ -32,6 +32,9 @@ export const PASS_UNLOCKS = [
  * Star counts at which Today may show the Pass card on its own (never before the first star).
  * Remote Config `pass_offer_milestones` can override these; this is the in-app default.
  */
-export const PASS_OFFER_MILESTONES: readonly number[] = [3, 7, 21, 50];
+export const PASS_OFFER_MILESTONES: readonly number[] = [7, 70];
+
+/** After this many dismissals of the automatic card, only tap-triggered offers remain. */
+export const PASS_AUTO_OFFER_MAX_DISMISSALS = 2;
 
 export const READY_UNLOCKS = PASS_UNLOCKS.filter((u) => u.ready);

@@ -1,4 +1,12 @@
-import { EVENTS, EventName, EventParams, PASS_SOURCES, REMOTE_DEFAULTS, RemoteValues } from '../config/analytics';
+import {
+  EVENTS,
+  EventName,
+  EventParams,
+  FUNNEL_EVENTS,
+  PASS_SOURCES,
+  REMOTE_DEFAULTS,
+  RemoteValues,
+} from '../config/analytics';
 import { isMilestone } from './sky';
 import { CHALLENGE_LENGTH } from './challenge';
 
@@ -81,4 +89,14 @@ export function starEvents(
     if (isMilestone(star)) events.push({ name: 'milestone_reached', star });
   }
   return { events, trackedStars: Math.max(trackedStars, top) };
+}
+
+/** Adds `product_id` and `app_version` to Pass funnel events; other events are unchanged. */
+export function withFunnelParams(
+  name: EventName,
+  params: EventParams,
+  context: { productId: string; appVersion: string },
+): EventParams {
+  if (!(FUNNEL_EVENTS as readonly string[]).includes(name)) return params;
+  return { ...params, product_id: context.productId, app_version: context.appVersion };
 }

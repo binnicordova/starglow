@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { PASS_AUTO_OFFER_MAX_DISMISSALS } from '../config/monetization';
 import { DayKey } from '../domain/dates';
 import { offerMilestones } from '../domain/analytics';
 import { shouldAutoOffer, shouldShowOfferCard } from '../domain/pass';
@@ -29,6 +30,7 @@ export function PassOfferCard({
   const markPassOffered = useStarglow((s) => s.markPassOffered);
   const remote = useRemoteConfig();
   const milestones = offerMilestones(remote);
+  const dismissals = useStarglow((s) => s.passOfferDismissals);
   const dismissedDay = useStarglow((s) => s.passOfferDismissedDay);
   const dismissPassOffer = useStarglow((s) => s.dismissPassOffer);
 
@@ -39,6 +41,8 @@ export function PassOfferCard({
     lastOfferDay,
     today,
     milestones,
+    dismissals,
+    maxDismissals: PASS_AUTO_OFFER_MAX_DISMISSALS,
   });
 
   // Recording the day is what keeps it to one automatic prompt a day; the card then stays
@@ -84,7 +88,7 @@ export function PassOfferCard({
           selected={false}
           onPress={() => {
             track('offer_tap', { placement: 'today_card', star: stars });
-            router.push({ pathname: '/pass', params: { source: 'offer_card' } });
+            router.push({ pathname: '/pass', params: { source: 'today_card' } });
           }}
         />
       </View>

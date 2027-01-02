@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackupData, importErrorMessage } from '../domain/backup';
 import { exportBackup, pickBackup } from '../services/backup';
 import { useStarglow } from '../store/useStarglow';
-import { PrimaryButton, Section } from '../ui/controls';
+import { PrimaryButton, Section, TextLink } from '../ui/controls';
 import { colors, space, TOUCH, type } from '../ui/theme';
 import { useToday } from '../ui/useToday';
 import { track } from '../services/analytics';
@@ -20,6 +20,8 @@ export default function DataScreen() {
   const replaceAll = useStarglow((s) => s.replaceAll);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
+  // Never before the first check-in: the row appears once a star has been lit (or the Pass is owned).
+  const showPass = useStarglow((s) => s.passOwned || (s.challenge !== null && s.trackedStars > 0));
 
   const onExport = async () => {
     setMessage(null);
@@ -99,6 +101,16 @@ export default function DataScreen() {
         <Section title="Restore" hint="Pick a Starglow backup file. Nothing changes until you confirm.">
           <PrimaryButton label={busy ? 'Working…' : 'Restore from a file'} disabled={busy} onPress={onImport} />
         </Section>
+
+        {showPass ? (
+          <Section title="Starglow Pass" hint="Sky themes and more of your own habits. Restore it here on a new phone.">
+            <TextLink
+              label="See the Pass or restore a purchase"
+              icon="star"
+              onPress={() => router.push({ pathname: '/pass', params: { source: 'settings' } })}
+            />
+          </Section>
+        ) : null}
 
         {message ? (
           <Text style={[type.small, styles.error]} accessibilityLiveRegion="polite">

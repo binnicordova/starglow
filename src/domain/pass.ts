@@ -34,7 +34,7 @@ export function customRuleLimit(passOwned: boolean): number {
 
 /**
  * Whether Today may show the Pass card by itself. Never before the first star, never to
- * owners, at most once a day, and only on a milestone day.
+ * owners, at most once a day, only on a milestone day, and not after 2 dismissals.
  */
 export function shouldAutoOffer(input: {
   passOwned: boolean;
@@ -43,8 +43,12 @@ export function shouldAutoOffer(input: {
   lastOfferDay: DayKey | null;
   today: DayKey;
   milestones: readonly number[];
+  /** How often the automatic card was dismissed; at the cap only tap-triggered offers remain. */
+  dismissals?: number;
+  maxDismissals?: number;
 }): boolean {
   if (input.passOwned || input.stars < 1 || !input.todayComplete) return false;
+  if ((input.dismissals ?? 0) >= (input.maxDismissals ?? Infinity)) return false;
   if (input.lastOfferDay === input.today) return false;
   return input.milestones.includes(input.stars);
 }

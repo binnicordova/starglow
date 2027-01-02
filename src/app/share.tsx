@@ -9,7 +9,7 @@ import { captureRef } from 'react-native-view-shot';
 import { computeProgress } from '../domain/challenge';
 import { cardKind, challengeLink, inviteMessage } from '../domain/share';
 import { useStarglow } from '../store/useStarglow';
-import { Chip, PrimaryButton } from '../ui/controls';
+import { Chip, PrimaryButton, TextLink } from '../ui/controls';
 import { CardRef, ShareCard } from '../ui/ShareCard';
 import { colors, space, TOUCH, type } from '../ui/theme';
 import { useToday } from '../ui/useToday';
@@ -22,6 +22,8 @@ export default function ShareScreen() {
   const card = useRef<CardRef>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shared, setShared] = useState(false);
+  const passOwned = useStarglow((s) => s.passOwned);
 
   const progress = useMemo(
     () => (challenge ? computeProgress(challenge, days, today) : null),
@@ -37,6 +39,7 @@ export default function ShareScreen() {
       const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' });
       await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Share your sky' });
       track('share_card', { kind: cardKind(progress.stars), star: progress.stars });
+      setShared(true);
     } catch {
       setError("Couldn't open sharing. Try again, or use Challenge a friend to send a link.");
     } finally {
@@ -83,6 +86,13 @@ export default function ShareScreen() {
           <Text style={[type.small, styles.error]} accessibilityLiveRegion="polite">
             {error}
           </Text>
+        ) : null}
+        {shared && !passOwned ? (
+          <TextLink
+            label="Make this sky yours with the Starglow Pass"
+            icon="star"
+            onPress={() => router.push({ pathname: '/pass', params: { source: 'share' } })}
+          />
         ) : null}
 
         <View style={styles.friend}>

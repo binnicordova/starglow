@@ -12,7 +12,7 @@ import { useStoreEnabled } from '../ui/useStoreEnabled';
 import { passSource } from '../domain/analytics';
 import { colors, radius, space, TOUCH, type } from '../ui/theme';
 import { usePurchaseEvents } from '../ui/usePassSync';
-import { track } from '../services/analytics';
+import { getOfferPlacement, setOfferPlacement, track } from '../services/analytics';
 
 type Notice = { tone: 'info' | 'error'; text: string } | null;
 
@@ -31,7 +31,9 @@ export default function PassScreen() {
 
   const { source } = useLocalSearchParams<{ source?: string }>();
   useEffect(() => {
-    track('offer_view', { placement: 'pass_screen', source: passSource(source) });
+    const placement = passSource(source);
+    setOfferPlacement(placement);
+    track('offer_view', { placement });
   }, [source]);
 
   useEffect(() => {
@@ -59,10 +61,10 @@ export default function PassScreen() {
     setNotice(null);
     setBusy(true);
     try {
-      track('purchase_start');
+      track('purchase_start', { placement: getOfferPlacement() });
       await buyPass();
     } catch {
-      track('purchase_fail', { reason: 'store_unreachable' });
+      track('purchase_fail', { placement: getOfferPlacement(), reason: 'store_unreachable' });
       setBusy(false);
       setNotice({ tone: 'error', text: "Couldn't reach the store. Check your connection and try again." });
     }
@@ -74,7 +76,7 @@ export default function PassScreen() {
     try {
       const owned = await restorePass();
       if (owned === null) throw new Error('unavailable');
-      track('restore_success', { owned });
+      track('restore_success', { placement: getOfferPlacement(), owned });
       if (owned) setPassOwned(true);
       else setNotice({ tone: 'info', text: 'No Starglow Pass found for this store account.' });
     } catch {
@@ -128,6 +130,7 @@ export default function PassScreen() {
               disabled={busy || !storeOn}
               onPress={onBuy}
             />
+            <Text style={[type.small, styles.subline]}>One-time purchase. No subscription. No account.</Text>
             <Pressable
               accessibilityRole="button"
               onPress={onRestore}
@@ -171,5 +174,6 @@ const styles = StyleSheet.create({
   },
   ownedText: { color: colors.starlight, flex: 1 },
   restore: { minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' },
+  subline: { color: colors.mist, textAlign: 'center' },
   restoreText: { color: colors.mist, textDecorationLine: 'underline' },
 });
