@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
 
@@ -9,9 +10,19 @@ type Iap = typeof import('expo-iap');
 /**
  * Purchases need the native store module, which Expo Go doesn't include. There the Pass
  * screen explains it instead of crashing; a development or store build uses `expo-iap`.
+ * The execution environment alone isn't enough (some Expo Go builds don't report
+ * `storeClient`), so also check that the `ExpoIap` native module is really there.
  */
+function hasNativeIap(): boolean {
+  try {
+    return requireOptionalNativeModule('ExpoIap') != null;
+  } catch {
+    return false;
+  }
+}
+
 export const purchasesAvailable =
-  Constants.executionEnvironment !== ExecutionEnvironment.StoreClient && Platform.OS !== 'web';
+  Constants.executionEnvironment !== ExecutionEnvironment.StoreClient && Platform.OS !== 'web' && hasNativeIap();
 
 let iap: Iap | null = null;
 let connected: Promise<boolean> | null = null;
@@ -86,23 +97,34 @@ export type PurchaseEvent = { kind: 'owned' } | { kind: 'pending' } | { kind: 'c
 export function watchPassPurchases(onEvent: (event: PurchaseEvent) => void): () => void {
   const mod = loadIap();
   if (!mod) return () => {};
-  const updated = mod.purchaseUpdatedListener((purchase) => {
-    if (purchase.productId !== PASS_PRODUCT_ID) return;
-    if (purchase.purchaseState === 'pending') {
-      onEvent({ kind: 'pending' });
-      return;
+  // A missing or broken native module must never crash launch; purchases just stay off.
+  try {
+    const updated = mod.purchaseUpdatedListener((purchase) => {
+      if (purchase.productId !== PASS_PRODUCT_ID) return;
+      if (purchase.purchaseState === 'pending') {
+        onEvent({ kind: 'pending' });
+        return;
+      }
+      if (purchase.purchaseState !== 'purchased') return;
+      mod
+        .finishTransaction({ purchase, isConsumable: false })
+        .catch(() => {})
+        .finally(() => onEvent({ kind: 'owned' }));
+    });
+    let failed: { remove: () => void };
+    try {
+      failed = mod.purchaseErrorListener((error) => {
+        onEvent({ kind: mod.isUserCancelledError(error) ? 'cancelled' : 'error' });
+      });
+    } catch (e) {
+      updated.remove();
+      throw e;
     }
-    if (purchase.purchaseState !== 'purchased') return;
-    mod
-      .finishTransaction({ purchase, isConsumable: false })
-      .catch(() => {})
-      .finally(() => onEvent({ kind: 'owned' }));
-  });
-  const failed = mod.purchaseErrorListener((error) => {
-    onEvent({ kind: mod.isUserCancelledError(error) ? 'cancelled' : 'error' });
-  });
-  return () => {
-    updated.remove();
-    failed.remove();
-  };
+    return () => {
+      updated.remove();
+      failed.remove();
+    };
+  } catch {
+    return () => {};
+  }
 }

@@ -103,17 +103,32 @@ export function parseBackup(text: string): ParseResult {
 
   const challenge = sanitizeChallenge(r.challenge);
   if (challenge === undefined) return { ok: false, reason: 'invalid' };
+  return {
+    ok: true,
+    data: { challenge, days: sanitizeDays(challenge, r.days), reminder: sanitizeReminder(r.reminder) },
+  };
+}
 
+function sanitizeDays(challenge: Challenge | null, raw: unknown): Days {
   const days: Days = {};
-  if (challenge && r.days && typeof r.days === 'object' && !Array.isArray(r.days)) {
-    for (const [key, value] of Object.entries(r.days as Record<string, unknown>).slice(0, MAX_DAYS)) {
+  if (challenge && raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const [key, value] of Object.entries(raw as Record<string, unknown>).slice(0, MAX_DAYS)) {
       if (!isDayKey(key)) continue;
       const entry = sanitizeDay(value);
       if (entry) days[key] = entry;
     }
   }
-  const reminder = sanitizeReminder(r.reminder);
-  return { ok: true, data: { challenge, days, reminder } };
+  return days;
+}
+
+/**
+ * Cleans the app's own saved state on load with the same rules as an import. Never throws:
+ * an unreadable challenge becomes "no challenge" (back to onboarding) instead of a launch crash.
+ */
+export function sanitizeSavedData(raw: unknown): BackupData {
+  const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const challenge = sanitizeChallenge(r.challenge ?? null) ?? null;
+  return { challenge, days: sanitizeDays(challenge, r.days), reminder: sanitizeReminder(r.reminder) };
 }
 
 export function importErrorMessage(reason: 'not-starglow' | 'newer' | 'invalid'): string {

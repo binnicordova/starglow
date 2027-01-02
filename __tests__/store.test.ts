@@ -58,3 +58,46 @@ describe('useStarglow', () => {
     expect(useStarglow.getState().trackedStars).toBe(0);
   });
 });
+
+describe('saved state on launch', () => {
+  const { sanitizePersisted } = require('../src/store/useStarglow') as typeof import('../src/store/useStarglow');
+  const { computeProgress } = require('../src/domain/challenge') as typeof import('../src/domain/challenge');
+
+  it('drops a corrupt saved challenge instead of crashing', () => {
+    const s = sanitizePersisted({ days: null, challenge: 'x', passOwned: 'yes', trackedStars: -3, skyTheme: 7 });
+    expect(s).toMatchObject({ challenge: null, days: {}, reminder: null, passOwned: false, skyTheme: 'night' });
+    expect(s.trackedStars).toBe(0);
+    expect(sanitizePersisted(null)).toMatchObject({ challenge: null, days: {} });
+  });
+
+  it('keeps valid saved state and repairs bad day entries', () => {
+    const rules = presetRules('soft');
+    const s = sanitizePersisted({
+      challenge: { presetId: 'soft', rules, startDate: '2027-01-01' },
+      days: { '2027-01-01': { checked: ['move'], water: 'lots', note: 3 }, nope: {}, '2027-01-02': null },
+      reminder: { hour: 8, minute: 30 },
+      passOwned: true,
+      trackedStars: 2,
+      lastPassOfferDay: 'bad',
+    });
+    expect(s.challenge?.startDate).toBe('2027-01-01');
+    expect(s.days).toEqual({ '2027-01-01': { checked: ['move'], water: 0, reading: 0, note: '' } });
+    expect(s).toMatchObject({
+      reminder: { hour: 8, minute: 30 },
+      passOwned: true,
+      trackedStars: 2,
+      lastPassOfferDay: null,
+    });
+    expect(() => computeProgress(s.challenge!, s.days!, '2027-01-03')).not.toThrow();
+  });
+
+  it('rehydrates a corrupt AsyncStorage entry into a usable store', async () => {
+    const AsyncStorage = require('@react-native-async-storage/async-storage');
+    await AsyncStorage.setItem('starglow-state', JSON.stringify({ state: { days: null, challenge: 'x' }, version: 1 }));
+    await useStarglow.persist.rehydrate();
+    const st = useStarglow.getState();
+    expect(st.challenge).toBeNull();
+    expect(st.days).toEqual({});
+    expect(st.hydrated).toBe(true);
+  });
+});
