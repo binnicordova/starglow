@@ -1,5 +1,19 @@
 import { PASS_OFFER_MILESTONES } from './monetization';
 
+/** Sent on every Pass funnel event (revenue-plan on AIN-202). `track()` fills them in. */
+export const FUNNEL_PARAMS = ['product_id', 'app_version'] as const;
+
+/** The shared Pass funnel, same names as Trophy Lake (AIN-200). */
+export const FUNNEL_EVENTS = [
+  'offer_view',
+  'offer_tap',
+  'purchase_start',
+  'purchase_success',
+  'purchase_cancel',
+  'purchase_fail',
+  'restore_success',
+] as const;
+
 /**
  * Analytics events and Remote Config keys (AIN-180 event plan). Kept in one file so event
  * names, allowed params and remote defaults can change without touching screens.
@@ -19,12 +33,13 @@ export const EVENTS = {
   backup_restored: [],
   // Pass funnel, same names as Trophy Lake (AIN-200): offer_view > offer_tap > purchase_start >
   // purchase_success | purchase_fail > restore_success.
-  offer_view: ['placement', 'source', 'star'],
-  offer_tap: ['placement', 'star'],
-  purchase_start: [],
-  purchase_success: [],
-  purchase_fail: ['reason'],
-  restore_success: ['owned'],
+  offer_view: ['placement', 'star', ...FUNNEL_PARAMS],
+  offer_tap: ['placement', 'star', ...FUNNEL_PARAMS],
+  purchase_start: ['placement', ...FUNNEL_PARAMS],
+  purchase_success: ['placement', ...FUNNEL_PARAMS],
+  purchase_cancel: ['placement', ...FUNNEL_PARAMS],
+  purchase_fail: ['placement', 'reason', ...FUNNEL_PARAMS],
+  restore_success: ['placement', 'owned', ...FUNNEL_PARAMS],
   theme_selected: ['theme'],
 } as const satisfies Record<string, readonly string[]>;
 
@@ -52,5 +67,5 @@ export const REMOTE_DEFAULTS = {
 export type RemoteKey = keyof typeof REMOTE_DEFAULTS;
 export type RemoteValues = { [K in RemoteKey]: (typeof REMOTE_DEFAULTS)[K] extends boolean ? boolean : string };
 
-/** Where the Pass screen was opened from. Anything else (e.g. a crafted deep link) is sent as `other`. */
-export const PASS_SOURCES = ['direct', 'offer_card', 'theme'] as const;
+/** Offer placements: where the Pass screen was opened from. Anything else (e.g. a crafted deep link) is sent as `other`. */
+export const PASS_SOURCES = ['direct', 'today_card', 'theme', 'share', 'settings'] as const;

@@ -23,6 +23,8 @@ export interface StarglowState {
   lastPassOfferDay: DayKey | null;
   /** Day the user dismissed the Pass card, so it stays hidden for the rest of that day. */
   passOfferDismissedDay: DayKey | null;
+  /** How many times the automatic Pass card was dismissed. */
+  passOfferDismissals: number;
   /** Highest star count already sent to analytics for this challenge, so star events fire once. */
   trackedStars: number;
   /** Set once the persisted state has loaded, so screens don't flash onboarding. */
@@ -61,6 +63,7 @@ export const useStarglow = create<StarglowState>()(
       skyTheme: 'night',
       lastPassOfferDay: null,
       passOfferDismissedDay: null,
+      passOfferDismissals: 0,
       trackedStars: 0,
       hydrated: false,
 
@@ -105,7 +108,8 @@ export const useStarglow = create<StarglowState>()(
       setPassOwned: (passOwned) => set({ passOwned }),
       setSkyTheme: (skyTheme) => set({ skyTheme }),
       markPassOffered: (lastPassOfferDay) => set({ lastPassOfferDay }),
-      dismissPassOffer: (passOfferDismissedDay) => set({ passOfferDismissedDay }),
+      dismissPassOffer: (passOfferDismissedDay) =>
+        set((s) => ({ passOfferDismissedDay, passOfferDismissals: s.passOfferDismissals + 1 })),
       replaceAll: ({ challenge, days, reminder }) =>
         // Restored stars were lit before; only stars lit after the restore are new for analytics.
         set({
@@ -129,6 +133,7 @@ export const useStarglow = create<StarglowState>()(
         skyTheme,
         lastPassOfferDay,
         passOfferDismissedDay,
+        passOfferDismissals,
         trackedStars,
       }) => ({
         challenge,
@@ -138,6 +143,7 @@ export const useStarglow = create<StarglowState>()(
         skyTheme,
         lastPassOfferDay,
         passOfferDismissedDay,
+        passOfferDismissals,
         trackedStars,
       }),
       onRehydrateStorage: () => () => useStarglow.setState({ hydrated: true }),

@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { PurchaseEvent, restorePass, watchPassPurchases } from '../services/purchases';
 import { useStoreEnabled } from './useStoreEnabled';
 import { useStarglow } from '../store/useStarglow';
-import { track } from '../services/analytics';
+import { getOfferPlacement, track } from '../services/analytics';
 
 /** Latest purchase outcome, in memory only, so the Pass screen can show pending or errors. */
 export const usePurchaseEvents = create<{ last: PurchaseEvent | null }>(() => ({ last: null }));
@@ -23,10 +23,11 @@ export function usePassSync() {
     if (!hydrated || !storeOn) return;
     const unsubscribe = watchPassPurchases((event) => {
       if (event.kind === 'owned') {
-        if (!useStarglow.getState().passOwned) track('purchase_success');
+        if (!useStarglow.getState().passOwned) track('purchase_success', { placement: getOfferPlacement() });
         useStarglow.getState().setPassOwned(true);
       }
-      if (event.kind === 'cancelled' || event.kind === 'error') track('purchase_fail', { reason: event.kind });
+      if (event.kind === 'cancelled') track('purchase_cancel', { placement: getOfferPlacement() });
+      if (event.kind === 'error') track('purchase_fail', { placement: getOfferPlacement(), reason: 'error' });
       usePurchaseEvents.setState({ last: event });
     });
     restorePass()

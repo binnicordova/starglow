@@ -1,4 +1,4 @@
-import { EVENTS, REMOTE_DEFAULTS, RemoteValues } from '../src/config/analytics';
+import { EVENTS, FUNNEL_EVENTS, REMOTE_DEFAULTS, RemoteValues } from '../src/config/analytics';
 import { PASS_OFFER_MILESTONES } from '../src/config/monetization';
 import {
   cleanParams,
@@ -8,6 +8,7 @@ import {
   passSource,
   readRemote,
   starEvents,
+  withFunnelParams,
 } from '../src/domain/analytics';
 import { track } from '../src/services/analytics';
 
@@ -18,7 +19,8 @@ describe('analytics', () => {
   it('keeps only planned params and drops free text', () => {
     expect(cleanParams('star_lit', { star: 3, note: 'private' } as never)).toEqual({ star: 3 });
     expect(cleanParams('first_check_in', { star: 1 })).toEqual({});
-    expect(cleanParams('offer_view', { source: 'x'.repeat(100) }).source).toHaveLength(40);
+    expect(cleanParams('offer_view', { placement: 'x'.repeat(100) }).placement).toHaveLength(40);
+    expect(cleanParams('offer_view', { source: 'theme' })).toEqual({});
     expect(cleanParams('star_lit', { star: Number.NaN })).toEqual({});
   });
 
@@ -69,7 +71,9 @@ describe('analytics', () => {
 
   it('allow-lists the Pass screen source', () => {
     expect(passSource(undefined)).toBe('direct');
-    expect(passSource('offer_card')).toBe('offer_card');
+    expect(passSource('today_card')).toBe('today_card');
+    expect(passSource('share')).toBe('share');
+    expect(passSource('settings')).toBe('settings');
     expect(passSource(['theme'])).toBe('theme');
     expect(passSource('anything-from-a-link')).toBe('other');
   });
@@ -94,5 +98,14 @@ describe('analytics', () => {
     ])
       expect(names).toContain(e);
     expect(names.filter((n) => n.startsWith('pass_'))).toEqual([]);
+  });
+
+  it('adds product_id and app_version to every funnel event, and keeps them through cleanParams', () => {
+    const ctx = { productId: 'starglow_pass', appVersion: '1.0.0' };
+    for (const name of FUNNEL_EVENTS) {
+      const out = cleanParams(name, withFunnelParams(name, { placement: 'theme' }, ctx));
+      expect(out).toMatchObject({ placement: 'theme', product_id: 'starglow_pass', app_version: '1.0.0' });
+    }
+    expect(withFunnelParams('star_lit', { star: 1 }, ctx)).toEqual({ star: 1 });
   });
 });

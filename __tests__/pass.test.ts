@@ -1,9 +1,14 @@
-import { PASS_OFFER_MILESTONES, PASS_PRODUCT_ID, PASS_UNLOCKS } from '../src/config/monetization';
+import {
+  PASS_AUTO_OFFER_MAX_DISMISSALS,
+  PASS_OFFER_MILESTONES,
+  PASS_PRODUCT_ID,
+  PASS_UNLOCKS,
+} from '../src/config/monetization';
 import { customRuleLimit, ownsPass, shouldAutoOffer, shouldShowOfferCard, themeFor } from '../src/domain/pass';
 
 const base = {
   passOwned: false,
-  stars: 3,
+  stars: 7,
   todayComplete: true,
   lastOfferDay: null,
   today: '2027-01-03',
@@ -26,6 +31,14 @@ describe('Starglow Pass', () => {
     expect(shouldAutoOffer(base)).toBe(true);
     expect(shouldAutoOffer({ ...base, lastOfferDay: '2027-01-03' })).toBe(false);
     expect(shouldAutoOffer({ ...base, stars: 4 })).toBe(false);
+    expect(shouldAutoOffer({ ...base, stars: 70 })).toBe(true);
+    expect([...PASS_OFFER_MILESTONES]).toEqual([7, 70]);
+  });
+
+  it('stops automatic offers after 2 dismissals', () => {
+    const capped = { ...base, maxDismissals: PASS_AUTO_OFFER_MAX_DISMISSALS };
+    expect(shouldAutoOffer({ ...capped, dismissals: 1 })).toBe(true);
+    expect(shouldAutoOffer({ ...capped, dismissals: 2 })).toBe(false);
   });
 
   it('falls back to the free theme without the Pass', () => {

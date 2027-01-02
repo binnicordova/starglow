@@ -3,7 +3,8 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 
 import { EventName, EventParams, REMOTE_DEFAULTS, RemoteValues } from '../config/analytics';
-import { cleanParams, eventEnabled, readRemote } from '../domain/analytics';
+import { PASS_PRODUCT_ID } from '../config/monetization';
+import { cleanParams, eventEnabled, readRemote, withFunnelParams } from '../domain/analytics';
 
 type FirebaseApp = typeof import('@react-native-firebase/app');
 type Analytics = typeof import('@react-native-firebase/analytics');
@@ -47,7 +48,11 @@ export function track(name: EventName, params?: EventParams): void {
   const m = load();
   if (!m) return;
   try {
-    m.analytics.logEvent(m.analytics.getAnalytics(), name as string, cleanParams(name, params));
+    const full = withFunnelParams(name, params ?? {}, {
+      productId: PASS_PRODUCT_ID,
+      appVersion: Constants.expoConfig?.version ?? 'unknown',
+    });
+    m.analytics.logEvent(m.analytics.getAnalytics(), name as string, cleanParams(name, full));
   } catch {
     // Analytics must never affect the app.
   }
@@ -68,4 +73,13 @@ export async function initRemoteConfig(): Promise<void> {
   } catch {
     // Offline or not configured: keep defaults.
   }
+}
+
+let offerPlacement = 'direct';
+/** The placement of the Pass screen the user is on, so purchase results carry it too. */
+export function setOfferPlacement(placement: string): void {
+  offerPlacement = placement;
+}
+export function getOfferPlacement(): string {
+  return offerPlacement;
 }
